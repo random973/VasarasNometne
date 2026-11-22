@@ -1,507 +1,744 @@
+
 <?php
-session_start();
+// Publiskā sākumlapa.
+// Pieslēgšanās: login.php
+// Pārvaldība: administracija.php
+
 require __DIR__ . '/db.php';
+mysqli_set_charset($conn, 'utf8mb4');
 
-// Pamata iestatījumi
-$maxAttempts = 5;
-$cooldownSeconds = 15 * 60;
-$showDebug = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
-
+// Droša HTML attēlošana
 function h($value): string {
-    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
-// Izrakstīšanās
-if (isset($_GET['logout'])) {
-    $_SESSION = [];
-    session_destroy();
-    header('Location: index.php');
-    exit;
-}
-
-// Ziņojums no iepriekšējā pieteikšanās mēģinājuma
-$flash = $_SESSION['mm_login_flash'] ?? [];
-unset($_SESSION['mm_login_flash']);
-
-$error = $flash['error'] ?? '';
-$login = $flash['login'] ?? '';
-$debugUser = $flash['debug_user'] ?? '';
-$debugUserFound = $flash['debug_found'] ?? '';
-$debugResult = $flash['debug_result'] ?? '';
-$user = $_SESSION['lietotajs'] ?? null;
-
-// Pieteikšanās
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$user) {
-    $login = trim((string)($_POST['login'] ?? ''));
-    $password = (string)($_POST['password'] ?? '');
-    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    $now = time();
-
-    $debugUser = $login;
-    $debugUserFound = 'Nav pārbaudīts';
-    $debugResult = 'Nav pārbaudīts';
-
-    // Nolasa iepriekšējos neveiksmīgos mēģinājumus no datubāzes
-    $stmt = mysqli_prepare(
-        $conn,
-        'SELECT attempts, last_attempt, blocked_until
-         FROM mm_login_attempts WHERE ip = ?'
+    return htmlspecialchars(
+        (string)$value,
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
     );
-    mysqli_stmt_bind_param($stmt, 's', $ip);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
-    $attemptRow = mysqli_fetch_assoc($result);
-    mysqli_stmt_close($stmt);
+}
 
-    if ($attemptRow && (int)$attemptRow['blocked_until'] > $now) {
-        // Bloķētam IP netiek veikta paroles pārbaude
-        $minutes = (int)ceil(((int)$attemptRow['blocked_until'] - $now) / 60);
-        $error = "Pārāk daudz neveiksmīgu mēģinājumu. Mēģini vēlreiz pēc $minutes min.";
-        $debugResult = 'Bloķēts';
-    } else {
-        // Pārbauda lietotāju un paroles hash
-        $stmt = mysqli_prepare(
-            $conn,
-            'SELECT id, name, pass FROM mm_users WHERE name = ?'
-        );
-        mysqli_stmt_bind_param($stmt, 's', $login);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-        $userRow = mysqli_fetch_assoc($result);
-        mysqli_stmt_close($stmt);
+// Rezerves teksti, ja kāds ieraksts vēl nav datubāzē
+$content = [
+    'site_name' => 'Vasaras nometnes',
+    'hero_title' => 'Piedzīvojumi sākas vasarā.',
+    'hero_intro' => 'Šeit būs informācija par mūsu nometnēm, aktivitātēm un pieteikšanās iespējām.',
+    'about_intro' => 'Kas organizē nometnes, kādas ir mūsu vērtības un pieredze?',
+    'about_text' => 'Šeit vēlāk būs organizatora apraksts un cita informācija.',
+    'contact_intro' => 'Vieta saziņas informācijai un vēlāk drošai kontaktu formai.',
+    'contact_text' => 'E-pasts, tālrunis un kontaktforma — pievienosim vēlāk.',
+    'faq_1_q' => 'Kā varēs pieteikties nometnei?',
+    'faq_1_a' => 'Pieteikšanās sistēmu pievienosim nākamajos izstrādes posmos.',
+    'faq_2_q' => 'Kur atradīšu nometņu datumus un cenas?',
+    'faq_2_a' => 'Šī informācija parādīsies nometņu kartītēs.'
+];
 
-        $debugUserFound = $userRow ? 'Jā' : 'Nē';
+// Nolasa mājaslapas tekstus
+$result = mysqli_query(
+    $conn,
+    'SELECT content_key, content_value FROM mm_site_content'
+);
 
-        if ($userRow) {
-            $verified = password_verify($password, $userRow['pass']);
-            $debugResult = $verified ? 'TRUE (sakrīt)' : 'FALSE (nesakrīt)';
+while ($row = mysqli_fetch_assoc($result)) {
+    $content[$row['content_key']] = $row['content_value'];
+}
 
-            if ($verified) {
-                // Pieslēgšanās izdevusies
-                $stmt = mysqli_prepare(
-                    $conn,
-                    'DELETE FROM mm_login_attempts WHERE ip = ?'
-                );
-                mysqli_stmt_bind_param($stmt, 's', $ip);
-                mysqli_stmt_execute($stmt);
-                mysqli_stmt_close($stmt);
+// Nolasa tikai publicētās nometnes
+$camps = [];
 
-                session_regenerate_id(true);
-                $_SESSION['lietotajs'] = $userRow['name'];
-                header('Location: index.php', true, 303);
-                exit;
+$result = mysqli_query(
+    $conn,
+    'SELECT * FROM mm_camps
+     WHERE is_published = 1
+     ORDER BY start_date ASC, id DESC'
+);
+
+while ($row = mysqli_fetch_assoc($result)) {
+    $camps[] = $row;
+}
+
+// Publiskie attēli: nelasa pašus BLOB datus, tikai to metadatus.
+$gallery = [];
+$campCovers = [];
+try {
+    $result = mysqli_query($conn, 'SELECT g.id, g.camp_id, g.alt_text, g.width, g.height
+        FROM mm_gallery_images g LEFT JOIN mm_camps c ON c.id = g.camp_id
+        WHERE g.is_published = 1 AND (g.camp_id IS NULL OR c.is_published = 1)
+        ORDER BY g.id DESC LIMIT 60');
+    if ($result) {
+        while ($row = mysqli_fetch_assoc($result)) {
+            $gallery[] = $row;
+            if ($row['camp_id'] !== null && !isset($campCovers[$row['camp_id']])) {
+                $campCovers[$row['camp_id']] = $row;
             }
         }
-
-        // Aprēķina neveiksmīgos mēģinājumus
-        $attempts = 0;
-        if ($attemptRow && (int)$attemptRow['last_attempt'] > $now - $cooldownSeconds) {
-            $attempts = (int)$attemptRow['attempts'];
-        }
-        $attempts++;
-        $blockedUntil = ($attempts >= $maxAttempts) ? $now + $cooldownSeconds : 0;
-
-        $stmt = mysqli_prepare(
-            $conn,
-            'INSERT INTO mm_login_attempts
-             (ip, attempts, last_attempt, blocked_until)
-             VALUES (?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-             attempts = ?, last_attempt = ?, blocked_until = ?'
-        );
-        mysqli_stmt_bind_param(
-            $stmt,
-            'siiiiii',
-            $ip, $attempts, $now, $blockedUntil,
-            $attempts, $now, $blockedUntil
-        );
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
-
-        if ($blockedUntil > 0) {
-            $error = 'Pārāk daudz neveiksmīgu mēģinājumu. Pieslēgšanās bloķēta uz 15 minūtēm.';
-        } else {
-            $remaining = $maxAttempts - $attempts;
-            $error = "Nepareizs lietotājvārds vai parole. Atlikušie mēģinājumi: $remaining";
-        }
     }
-
-    // POST → Redirect → GET
-    // Pārlādējot lapu, mēģinājums netiek skaitīts vēlreiz
-    $_SESSION['mm_login_flash'] = [
-        'error' => $error,
-        'login' => $login,
-        'debug_user' => $debugUser,
-        'debug_found' => $debugUserFound,
-        'debug_result' => $debugResult
-    ];
-    header('Location: index.php', true, 303);
-    exit;
+} catch (mysqli_sql_exception $e) {
+    // Sākumlapa darbojas arī pirms galerijas migrācijas.
+    error_log('Galerijas metadatu nolasīšana neizdevās.');
 }
 ?>
 
 <!DOCTYPE html>
 <html lang="lv">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $user ? 'Administrācija' : 'Pieslēgties' ?> | Vasaras nometnes</title>
+<meta name="description" content="Informācija par vasaras nometnēm un pieteikšanos.">
+<title><?= h($content['site_name']) ?> | Sākums</title>
+
 <style>
 :root {
-    --ink:#24242b;
-    --muted:#767783;
-    --orange:#f97316;
-    --red:#c92b26;
-    --line:#e9e5e1;
-    --bg:#faf7f3;
-    --dark:#191b23;
+    --background:#fffaf6;
+    --surface:#ffffff;
+    --text:#22232a;
+    --muted:#626773;
+    --border:#e8e2dd;
+    --accent:#d83b24;
+    --accent-light:#ff8a3c;
+    --radius:16px;
 }
 
 * { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
 
 body {
     margin:0;
-    min-height:100vh;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:24px 16px;
     font-family:system-ui,"Segoe UI",Arial,sans-serif;
-    color:var(--ink);
-    background:radial-gradient(
-        circle at top right,
-        #fff0e6,
-        transparent 45%
-    ),var(--bg);
-}
-
-.card {
-    width:100%;
-    max-width:420px;
-    padding:28px;
-    background:#fff;
-    border:1px solid var(--line);
-    border-radius:17px;
-    box-shadow:0 18px 50px rgba(20,20,30,.07);
-    animation:up .3s ease-out;
-}
-
-@keyframes up {
-    from { opacity:0; transform:translateY(12px); }
-    to { opacity:1; transform:translateY(0); }
-}
-
-/* Mājaslapas identitāte */
-.brand {
-    display:flex;
-    align-items:center;
-    gap:10px;
-    padding-bottom:20px;
-    margin-bottom:24px;
-    border-bottom:1px solid var(--line);
-}
-
-.brand-icon {
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    width:38px;
-    height:38px;
-    flex-shrink:0;
-    border-radius:10px;
-    background:var(--dark);
-    color:#ff9955;
-    font-size:1.4rem;
-}
-
-.brand-name {
-    font-size:.91rem;
-    font-weight:800;
-}
-
-.brand-tag {
-    margin-left:auto;
-    color:var(--red);
-    font-size:.65rem;
-    font-weight:800;
-    letter-spacing:.08em;
-}
-
-/* Pieslēgšanās simbols */
-.logo {
-    width:54px;
-    height:54px;
-    margin:0 auto 16px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    background:#fff0e6;
-    border-radius:14px;
-    color:var(--red);
-    font-size:1.6rem;
-}
-
-h1 {
-    margin:0 0 6px;
-    font-size:1.55rem;
-    text-align:center;
-    color:var(--ink);
-}
-
-.sub {
-    margin:0 0 28px;
-    text-align:center;
-    color:var(--muted);
-    font-size:.9rem;
+    background:var(--background);
+    color:var(--text);
     line-height:1.6;
 }
 
-.field { margin-bottom:18px; }
+a { color:inherit; text-decoration:none; }
+button,input,textarea { font:inherit; }
 
-label {
-    display:block;
-    font-size:.86rem;
-    font-weight:700;
-    color:var(--ink);
-    margin-bottom:7px;
+.container {
+    width:min(1120px,calc(100% - 40px));
+    margin:0 auto;
 }
 
-input[type=text],
-input[type=password] {
-    width:100%;
-    padding:12px 13px;
-    font-size:1rem;
-    border:1px solid #d6d7da;
-    border-radius:10px;
-    background:#fff;
-    transition:border-color .15s,box-shadow .15s;
+section {
+    scroll-margin-top:120px;
+    padding:60px 0;
 }
 
-input:focus {
-    outline:none;
-    border-color:var(--orange);
-    box-shadow:0 0 0 3px rgba(249,115,22,.13);
+h1,h2,h3,p { margin-top:0; }
+
+h2 {
+    font-size:clamp(1.6rem,3vw,2.2rem);
+    margin-bottom:8px;
 }
 
-.show {
+.section-intro {
+    color:var(--muted);
+    margin-bottom:26px;
+}
+
+/* Galvene un navigācija */
+.header {
+    position:sticky;
+    top:0;
+    z-index:10;
+    background:rgba(255,255,255,.96);
+    border-bottom:1px solid var(--border);
+    box-shadow:0 4px 20px rgba(50,30,20,.04);
+}
+
+.header-inner {
+    min-height:76px;
     display:flex;
     align-items:center;
-    gap:8px;
-    margin-top:10px;
-    font-size:.82rem;
-    font-weight:500;
-    color:var(--muted);
-    cursor:pointer;
+    justify-content:space-between;
+    gap:22px;
 }
 
-.show input {
-    width:16px;
-    height:16px;
-    margin:0;
-    accent-color:var(--orange);
+.brand {
+    font-size:1.15rem;
+    font-weight:800;
+    white-space:nowrap;
 }
 
-/* Pogas */
-.btn {
-    display:block;
-    width:100%;
-    padding:12px 17px;
-    border:0;
+.brand-icon {
+    color:var(--accent);
+    margin-right:6px;
+}
+
+.nav {
+    display:flex;
+    align-items:center;
+    gap:18px;
+}
+
+.nav a {
+    font-size:.9rem;
+    font-weight:600;
+    color:#3e424a;
+    white-space:nowrap;
+}
+
+.nav a:hover,
+.nav a:focus-visible {
+    color:var(--accent);
+}
+
+.login-link {
+    padding:10px 16px;
+    border:1px solid var(--border);
     border-radius:10px;
-    background:linear-gradient(120deg,#b91c1c,#f97316);
-    color:#fff;
-    font-size:.94rem;
+    font-size:.9rem;
+    font-weight:700;
+    white-space:nowrap;
+}
+
+.login-link:hover {
+    border-color:var(--accent);
+    color:var(--accent);
+}
+
+/* Sākuma sadaļa */
+.hero {
+    padding:88px 0;
+    background:linear-gradient(
+        120deg,
+        #fff1e6 0%,
+        #fffaf6 65%,
+        #ffe1d5 100%
+    );
+    border-bottom:1px solid var(--border);
+}
+
+.hero-grid {
+    display:grid;
+    grid-template-columns:1.2fr .8fr;
+    gap:46px;
+    align-items:center;
+}
+
+.eyebrow {
+    font-size:.83rem;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    color:var(--accent);
+}
+
+h1 {
+    font-size:clamp(2.25rem,5vw,4.1rem);
+    line-height:1.12;
+    letter-spacing:-.04em;
+    margin-bottom:20px;
+}
+
+.hero p {
+    color:var(--muted);
+    font-size:1.07rem;
+    max-width:560px;
+}
+
+.actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:27px;
+}
+
+.btn {
+    display:inline-block;
+    border-radius:11px;
+    padding:13px 20px;
     font-weight:750;
-    text-align:center;
-    text-decoration:none;
-    cursor:pointer;
-    transition:filter .15s,transform .15s;
+    transition:transform .15s,box-shadow .15s;
 }
 
 .btn:hover {
-    filter:brightness(1.07);
-    transform:translateY(-1px);
+    transform:translateY(-2px);
 }
 
-.btn:focus-visible {
-    outline:3px solid var(--orange);
-    outline-offset:3px;
+.btn-primary {
+    color:white;
+    background:linear-gradient(
+        110deg,
+        var(--accent),
+        var(--accent-light)
+    );
+    box-shadow:0 8px 24px rgba(216,59,36,.18);
 }
 
-.btn-muted {
-    background:#f3eee9;
-    color:#50342b;
-    margin-top:12px;
+.btn-secondary {
+    background:white;
+    border:1px solid var(--border);
 }
 
-.btn-muted:hover { filter:brightness(.97); }
-
-/* Kļūdu paziņojumi */
-.error {
-    padding:12px 15px;
-    margin-bottom:20px;
-    background:#fff1ef;
-    border:1px solid #f1bbb6;
-    border-radius:11px;
-    color:#a22a20;
-    font-size:.87rem;
-}
-
-/* Lokālā diagnostika */
-.debug {
-    background:#fff7ed;
-    border:1px solid #fdba74;
-    border-radius:11px;
-    padding:14px;
-    margin-bottom:20px;
-    color:#7c2d12;
-    font-size:.82rem;
-    line-height:1.8;
-    overflow-wrap:anywhere;
-}
-
-.debug strong {
-    display:block;
-    margin-bottom:6px;
-    color:#9a3412;
-}
-
-.footnote {
-    margin:25px 0 0;
-    padding-top:17px;
-    border-top:1px solid var(--line);
-    color:var(--muted);
-    font-size:.75rem;
+.hero-placeholder {
+    min-height:280px;
+    border:2px dashed #e9ad91;
+    border-radius:24px;
+    background:rgba(255,255,255,.57);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
     text-align:center;
+    padding:32px;
+    color:var(--muted);
 }
 
-.privacy-links {
+.hero-placeholder .symbol {
+    font-size:4rem;
+    margin-bottom:12px;
+}
+
+/* Nometņu kartītes */
+.grid-3 {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:20px;
+}
+
+.card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+    box-shadow:0 8px 24px rgba(45,30,25,.035);
+}
+
+.camp-image {
+    display:block;
+    width:100%;
+    height:165px;
+    object-fit:cover;
+}
+.gallery-photo {
+    display:block;
+    width:100%;
+    height:auto;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    background:#fff;
+}
+.card-body { padding:22px; }
+.card h3 { margin-bottom:8px; }
+
+.card p {
+    color:var(--muted);
+    font-size:.94rem;
+}
+
+.image-placeholder {
+    height:165px;
+    display:grid;
+    place-items:center;
+    background:linear-gradient(135deg,#fff0e5,#ffe2d5);
+    border-bottom:1px solid var(--border);
+    color:#a75e40;
+    font-size:.92rem;
+}
+
+.tag {
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:7px;
+    background:#fff1e7;
+    color:#93442a;
+    font-size:.75rem;
+    font-weight:700;
+    margin:0 5px 7px 0;
+}
+
+/* Pārējās sadaļas */
+.soft-section {
+    background:#fff;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+}
+
+.plain-box {
+    background:var(--background);
+    padding:28px;
+    border:1px dashed #d7c8bc;
+    border-radius:var(--radius);
+    color:var(--muted);
+}
+
+.gallery-placeholder {
+    min-height:155px;
+    display:grid;
+    place-items:center;
+    border:1px dashed #d7c8bc;
+    border-radius:var(--radius);
+    background:#fff3eb;
+    color:#a75e40;
+}
+
+details {
+    border:1px solid var(--border);
+    border-radius:11px;
+    padding:16px 18px;
+    background:#fff;
+    margin-bottom:10px;
+}
+
+summary {
+    cursor:pointer;
+    font-weight:700;
+}
+
+details p {
+    color:var(--muted);
     margin:10px 0 0;
+}
+
+.footer {
+    background:#22232a;
+    color:#fff;
+    padding:34px 0;
+}
+
+.footer-inner {
     display:flex;
     flex-wrap:wrap;
-    justify-content:center;
-    gap:6px 14px;
-    font-size:.78rem;
-}
-.privacy-links a { color:#a22a20; text-decoration:underline; }
-.privacy-links a:focus-visible {
-    outline:2px solid var(--orange);
-    outline-offset:3px;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
 }
 
-@media(max-width:480px) {
-    .card { padding:22px 18px; }
-    .brand-tag { font-size:.58rem; }
+.footer small { color:#c4c4cc; }
+.footer a { color:#ffd0b6; text-decoration:underline; }
+.footer a:focus-visible,
+.cookie-notice a:focus-visible,
+.cookie-notice button:focus-visible {
+    outline:2px solid #ff9955;
+    outline-offset:3px;
+}
+.cookie-notice {
+    position:fixed;
+    bottom:16px;
+    left:16px;
+    right:16px;
+    z-index:100;
+    max-width:820px;
+    margin:auto;
+    padding:16px 20px;
+    background:#22232a;
+    color:#fff;
+    border:1px solid #55515a;
+    border-radius:14px;
+    box-shadow:0 12px 35px rgba(0,0,0,.2);
+    display:flex;
+    align-items:center;
+    gap:16px;
+}
+.cookie-notice[hidden] { display:none; }
+.cookie-notice p { flex:1; margin:0; font-size:.9rem; }
+.cookie-notice a { color:#ffd0b6; text-decoration:underline; }
+.cookie-notice button {
+    flex-shrink:0;
+    border:0;
+    border-radius:9px;
+    background:#ff9955;
+    color:#22232a;
+    padding:10px 16px;
+    font-weight:750;
+    cursor:pointer;
+}
+@media(max-width:600px) {
+    .cookie-notice { flex-direction:column; align-items:stretch; gap:10px; }
+}
+
+/* Mobilā versija */
+@media(max-width:850px) {
+    .header-inner {
+        flex-wrap:wrap;
+        padding:15px 0;
+        gap:12px;
+    }
+
+    .nav {
+        order:3;
+        width:100%;
+        overflow-x:auto;
+        gap:18px;
+        padding:5px 0;
+    }
+
+    .hero-grid { grid-template-columns:1fr; }
+    .hero { padding:54px 0; }
+    .hero-placeholder { min-height:190px; }
+    .grid-3 { grid-template-columns:1fr; }
+    section { padding:44px 0; }
 }
 
 @media(prefers-reduced-motion:reduce) {
-    .card { animation:none; }
+    html { scroll-behavior:auto; }
     .btn { transition:none; }
 }
 </style>
 </head>
 
 <body>
-<div class="card">
 
-    <div class="brand">
-        <div class="brand-icon">☀</div>
-        <span class="brand-name">Vasaras nometnes</span>
-        <span class="brand-tag">ADMINISTRĀCIJA</span>
+<header class="header">
+    <div class="container header-inner">
+
+        <a class="brand" href="#sakums">
+            <span class="brand-icon">☀</span>
+            <?= h($content['site_name']) ?>
+        </a>
+
+        <nav class="nav" aria-label="Galvenā navigācija">
+            <a href="#nometnes">Nometnes</a>
+            <a href="#par-mums">Par mums</a>
+            <a href="#galerija">Galerija</a>
+            <a href="#atsauksmes">Atsauksmes</a>
+            <a href="#faq">FAQ</a>
+            <a href="#kontakti">Kontakti</a>
+        </nav>
+
+        <a class="login-link" href="login.php">
+            Administrācija
+        </a>
+
     </div>
+</header>
 
-    <?php if ($user): ?>
+<main id="sakums">
 
-        <div class="logo">&#128075;</div>
-        <h1>Sveiks, <?= h($user) ?>!</h1>
-        <p class="sub">Tu esi veiksmīgi pieslēdzies.</p>
+    <!-- SĀKUMS -->
+    <div class="hero">
+        <div class="container hero-grid">
 
-        <a class="btn" href="administracija.php">
-            Atvērt administrāciju
-        </a>
+            <div>
+                <div class="eyebrow">Laipni lūgti!</div>
 
-        <a class="btn btn-muted" href="VasarasNometne.php">
-            Apskatīt mājaslapu
-        </a>
+                <h1><?= h($content['hero_title']) ?></h1>
 
-        <a class="btn btn-muted" href="?logout=1">
-            Iziet
-        </a>
+                <p>
+                    <?= nl2br(h($content['hero_intro'])) ?>
+                </p>
 
-    <?php else: ?>
+                <div class="actions">
+                    <a class="btn btn-primary" href="#nometnes">
+                        Apskatīt nometnes
+                    </a>
 
-        <div class="logo">&#128274;</div>
-        <h1>Pieslēgties</h1>
-        <p class="sub">Ievadi savu lietotājvārdu un paroli.</p>
-
-        <?php if ($error): ?>
-
-            <div class="error">
-                <?= h($error) ?>
+                    <a class="btn btn-secondary" href="#par-mums">
+                        Uzzināt vairāk
+                    </a>
+                </div>
             </div>
 
-            <?php if ($showDebug): ?>
-                <div class="debug">
-                    <strong>🔧 Pieteikšanās diagnostika</strong>
+            <div class="hero-placeholder">
+                <div class="symbol">⛺</div>
+                <strong>Vieta lielajam attēlam vai banerim</strong>
+                <span>Vēlāk pievienosim nometnes foto.</span>
+            </div>
 
-                    Ievadītais lietotājvārds:
-                    <?= h($debugUser) ?>
-                    <br>
+        </div>
+    </div>
 
-                    Lietotājs atrasts datubāzē:
-                    <?= h($debugUserFound) ?>
-                    <br>
+    <!-- NOMETNES -->
+    <section id="nometnes">
+        <div class="container">
 
-                    Paroles pārbaude:
-                    <?= h($debugResult ?: 'Nav veikta') ?>
+            <h2>Pieejamās nometnes</h2>
+            <p class="section-intro">
+                Izpēti nometņu piedāvājumu un izvēlies piemērotāko!
+            </p>
+
+            <?php if (!$camps): ?>
+
+                <div class="plain-box">
+                    Pašlaik nav publicētu nometņu.
+                    Ieskaties vēlāk!
+                </div>
+
+            <?php else: ?>
+
+                <div class="grid-3">
+
+                    <?php foreach ($camps as $camp): ?>
+
+                        <article class="card">
+
+                            <?php if (isset($campCovers[$camp['id']])): $cover = $campCovers[$camp['id']]; ?>
+                                <img class="camp-image" src="attels.php?id=<?= (int)$cover['id'] ?>"
+                                     alt="<?= h($cover['alt_text']) ?>" width="<?= (int)$cover['width'] ?>"
+                                     height="<?= (int)$cover['height'] ?>" loading="lazy">
+                            <?php else: ?>
+                                <div class="image-placeholder">Nometnes attēls būs vēlāk</div>
+                            <?php endif; ?>
+
+                            <div class="card-body">
+
+                                <h3><?= h($camp['title']) ?></h3>
+
+                                <p>
+                                    <?= nl2br(h($camp['description'])) ?>
+                                </p>
+
+                                <span class="tag">
+                                    <?= (int)$camp['age_min'] ?>–<?= (int)$camp['age_max'] ?> gadi
+                                </span>
+
+                                <span class="tag">
+                                    <?= h(date('d.m.Y', strtotime($camp['start_date']))) ?>
+                                    –
+                                    <?= h(date('d.m.Y', strtotime($camp['end_date']))) ?>
+                                </span>
+
+                                <span class="tag">
+                                    <?= h(number_format((float)$camp['price'], 2, ',', ' ')) ?> €
+                                </span>
+
+                                <span class="tag">
+                                    <?= (int)$camp['capacity'] ?> vietas
+                                </span>
+
+                            </div>
+                        </article>
+
+                    <?php endforeach; ?>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+    </section>
+
+    <!-- PAR MUMS -->
+    <section id="par-mums" class="soft-section">
+        <div class="container">
+
+            <h2>Par mums</h2>
+
+            <p class="section-intro">
+                <?= nl2br(h($content['about_intro'])) ?>
+            </p>
+
+            <div class="plain-box">
+                <?= nl2br(h($content['about_text'])) ?>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- GALERIJA -->
+    <section id="galerija">
+        <div class="container">
+
+            <h2>Galerija</h2>
+            <p class="section-intro">
+                Foto no nometņu piedzīvojumiem.
+            </p>
+
+            <?php if (!$gallery): ?>
+                <div class="plain-box">Galerijā vēl nav publicētu attēlu.</div>
+            <?php else: ?>
+                <div class="grid-3">
+                    <?php foreach ($gallery as $image): ?>
+                        <img class="gallery-photo" src="attels.php?id=<?= (int)$image['id'] ?>"
+                             alt="<?= h($image['alt_text']) ?>" width="<?= (int)$image['width'] ?>"
+                             height="<?= (int)$image['height'] ?>" loading="lazy">
+                    <?php endforeach; ?>
                 </div>
             <?php endif; ?>
 
-        <?php endif; ?>
+        </div>
+    </section>
 
-        <form method="post" action="index.php" autocomplete="off">
+    <!-- ATSAUKSMES -->
+    <section id="atsauksmes" class="soft-section">
+        <div class="container">
 
-            <div class="field">
-                <label for="login">Lietotājvārds</label>
-                <input
-                    type="text"
-                    id="login"
-                    name="login"
-                    value="<?= h($login) ?>"
-                    autofocus
-                    required>
+            <h2>Atsauksmes</h2>
+
+            <p class="section-intro">
+                Vēlāk šeit būs apstiprinātās vecāku atsauksmes.
+            </p>
+
+            <div class="plain-box">
+                Atsauksmju sadaļu pievienosim vēlāk.
             </div>
 
-            <div class="field">
-                <label for="password">Parole</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    maxlength="150"
-                    required>
+        </div>
+    </section>
 
-                <label class="show">
-                    <input
-                        type="checkbox"
-                        onclick="document.getElementById('password').type = this.checked ? 'text' : 'password'">
-                    Rādīt paroli
-                </label>
+    <!-- FAQ -->
+    <section id="faq">
+        <div class="container">
+
+            <h2>Biežāk uzdotie jautājumi</h2>
+
+            <p class="section-intro">
+                Atbildes uz biežāk uzdotajiem jautājumiem.
+            </p>
+
+            <details>
+                <summary><?= h($content['faq_1_q']) ?></summary>
+                <p><?= nl2br(h($content['faq_1_a'])) ?></p>
+            </details>
+
+            <details>
+                <summary><?= h($content['faq_2_q']) ?></summary>
+                <p><?= nl2br(h($content['faq_2_a'])) ?></p>
+            </details>
+
+        </div>
+    </section>
+
+    <!-- KONTAKTI -->
+    <section id="kontakti" class="soft-section">
+        <div class="container">
+
+            <h2>Kontakti</h2>
+
+            <p class="section-intro">
+                <?= nl2br(h($content['contact_intro'])) ?>
+            </p>
+
+            <div class="plain-box">
+                <?= nl2br(h($content['contact_text'])) ?>
             </div>
 
-            <button class="btn" type="submit">
-                Pieslēgties
-            </button>
-        </form>
+        </div>
+    </section>
 
-    <?php endif; ?>
+</main>
 
-    <p class="footnote">Nometņu pārvaldības sistēma</p>
-    <nav class="privacy-links" aria-label="Privātuma informācija">
-        <a href="privatums.php#privatuma-politika">Privātuma politika</a>
-        <a href="privatums.php#sikdatnes">Sīkdatņu politika</a>
-    </nav>
+<footer class="footer">
+    <div class="container footer-inner">
 
-</div>
+        <strong>
+            ☀ <?= h($content['site_name']) ?>
+        </strong>
+
+        <small>
+            <a href="privatums.php#privatuma-politika">Privātuma politika</a>
+            ·
+            <a href="privatums.php#sikdatnes">Sīkdatņu politika</a>
+        </small>
+
+    </div>
+</footer>
+
+<aside id="cookie-notice" class="cookie-notice" aria-label="Informācija par sīkdatnēm" hidden>
+    <p><strong>Par sīkdatnēm</strong><br>
+        Administrācijas pieslēgšanās izmanto tehniski nepieciešamās sesijas
+        sīkdatnes. Vietnes kodā nav ieviesta reklāmas vai analītikas izsekošana.
+        <a href="privatums.php#sikdatnes">Uzzināt vairāk</a>
+    </p>
+    <button id="cookie-dismiss" type="button">Sapratu</button>
+</aside>
+<script>
+(() => {
+    const notice = document.getElementById('cookie-notice');
+    const dismiss = document.getElementById('cookie-dismiss');
+    dismiss.addEventListener('click', () => {
+        notice.hidden = true;
+    });
+    notice.hidden = false;
+})();
+</script>
 </body>
 </html>

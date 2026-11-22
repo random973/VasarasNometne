@@ -3,7 +3,7 @@ ini_set('display_errors', '0');
 session_start();
 header('Cache-Control: no-store');
 if (empty($_SESSION['lietotajs'])) {
-    header('Location: index.php');
+    header('Location: login.php');
     exit;
 }
 if (empty($_SESSION['mm_gallery_csrf'])) {
@@ -171,7 +171,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </style>
 </head>
 <body>
-<header><div class="wrap"><strong>☀ Nometņu administrācija</strong><nav aria-label="Administrācijas saites"><a href="VasarasNometneBackend.php">Pārskats</a> · <a href="index.php">Pieslēgšanās</a> · <a href="VasarasNometne.php#galerija">Publiskā galerija</a></nav></div></header>
+<header><div class="wrap"><strong>☀ Nometņu administrācija</strong><nav aria-label="Administrācijas saites"><a href="administracija.php">Pārskats</a> · <a href="login.php">Pieslēgšanās</a> · <a href="index.php#galerija">Publiskā galerija</a></nav></div></header>
 <main class="wrap">
     <h1>Galerijas pārvaldība</h1>
     <p class="muted">Attēli nometņu kartītēm un publiskajai galerijai. Augšupielādēts attēls sākotnēji nav publisks.</p>

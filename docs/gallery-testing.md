@@ -5,7 +5,7 @@
 - Pārbaudīt SHOW CREATE TABLE mm_camps: pieņemtā id kolonna ir INT UNSIGNED, dzinis InnoDB. Ja atšķiras, pielāgot migrācijas ārējo atslēgu, nevis dzēst tabulu.
 - Izpildīt database/001_gallery.sql esošajā datubāzē.
 - PHP vajadzīgi mysqli/mysqlnd, GD ar JPEG/PNG (un WebP, ja to izmanto), Fileinfo. Ieteicams upload_max_filesize = 5M, post_max_size = 8M vai vairāk, memory_limit = 192M vai vairāk, max_allowed_packet > 1 MB. Hostings var noteikt zemākus limitus; nebloķēt servera aizsardzību.
-- Izvietot jaunos failus, saglabājot mapes: includes/gallery_upload.php, gallery_admin.php, attels.php, kā arī atjaunot administrācijas paneli, sākumlapu un privatums.php. Pārbaudīt esošā administrācijas faila nosaukumu: repozitorijā VasarasNometneBackend.php, vecajā kodā ir arī citi nosaukumi.
+- Izvietot jaunos failus, saglabājot mapes: includes/gallery_upload.php, gallery_admin.php, attels.php, kā arī atjaunot administrācijas paneli, sākumlapu un privatums.php. Izmantot vienādos failu nosaukumus: index.php (sākumlapa), login.php (pieslēgšanās), administracija.php (administrācijas panelis).
 - Attēlu krātuve ir datubāze (līdz 60 attēliem, 768 KiB pārkodētam attēlam), nevis publiska mape. Pārbaudīt hostinga datubāzes kvotu. Nelietot īstus bērnu attēlus skolas prototipā bez atbilstoša pamata un atļaujām.
 - Uzturēt PHP, GD, libjpeg, libpng, libwebp un hostingu atjauninātus. Nav integrēts antivīruss vai izolēts attēlu apstrādes process. Pārkodēšana samazina risku, bet neaizstāj šos aizsardzības slāņus.
 - PNG caurspīdīgums kļūst balts; EXIF orientācija netiek saglabāta; animācijas netiek saglabātas. Var būt nepieciešams iepriekš pagriezt foto.

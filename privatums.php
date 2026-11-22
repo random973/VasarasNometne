@@ -58,7 +58,7 @@ footer a { color:#ffc19c; }
 <body>
 <header>
     <div class="wrap">
-        <a class="brand" href="VasarasNometne.php">☀ Vasaras nometnes</a>
+        <a class="brand" href="index.php">☀ Vasaras nometnes</a>
         <nav aria-label="Privātuma sadaļas">
             <a href="#privatuma-politika">Privātuma politika</a>
             <a href="#sikdatnes">Sīkdatņu politika</a>
@@ -158,7 +158,7 @@ footer a { color:#ffc19c; }
     </section>
 </main>
 <footer>
-    <div class="wrap"><a href="VasarasNometne.php">← Atpakaļ uz sākumlapu</a></div>
+    <div class="wrap"><a href="index.php">← Atpakaļ uz sākumlapu</a></div>
 </footer>
 </body>
 </html>

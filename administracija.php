@@ -2,7 +2,7 @@
 session_start();
 
 if (empty($_SESSION['lietotajs'])) {
-    header('Location: index.php');
+    header('Location: login.php');
     exit;
 }
 
@@ -106,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             mysqli_stmt_close($stmt);
 
-            header('Location: slepeni.php?msg=content#saturs');
+            header('Location: administracija.php?msg=content#saturs');
             exit;
         }
     }
@@ -271,7 +271,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
 
-            header('Location: slepeni.php?msg=camp#nometnes');
+            header('Location: administracija.php?msg=camp#nometnes');
             exit;
         }
     }
@@ -308,7 +308,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
 
-            header('Location: slepeni.php?msg=' . $msg . '#nometnes');
+            header('Location: administracija.php?msg=' . $msg . '#nometnes');
             exit;
         }
     }
@@ -711,7 +711,7 @@ input:focus,textarea:focus {
 <div class="layout">
 
 <aside>
-    <a class="brand" href="VasarasNometne.php">
+    <a class="brand" href="index.php">
         <span>☀</span> Nometņu administrācija
     </a>
 
@@ -721,7 +721,7 @@ input:focus,textarea:focus {
         <a href="#nometnes">⛺ Nometnes</a>
         <a href="#camp-form">＋ Pievienot nometni</a>
         <a href="gallery_admin.php">▣ Galerija</a>
-        <a href="VasarasNometne.php">↗ Publiskā lapa</a>
+        <a href="index.php">↗ Publiskā lapa</a>
     </nav>
 
     <div class="side-note">
@@ -741,7 +741,7 @@ input:focus,textarea:focus {
             </div>
         </div>
 
-        <a class="back-link" href="VasarasNometne.php" target="_blank" rel="noopener">
+        <a class="back-link" href="index.php" target="_blank" rel="noopener">
             ↗ Apskatīt lapu
         </a>
     </div>
@@ -776,7 +776,7 @@ input:focus,textarea:focus {
             </p>
         </div>
 
-        <form method="post" action="slepeni.php#saturs">
+        <form method="post" action="administracija.php#saturs">
             <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
             <input type="hidden" name="action" value="save_content">
 
@@ -858,7 +858,7 @@ input:focus,textarea:focus {
                         </a>
                         <a class="btn secondary small" href="gallery_admin.php?camp=<?= (int)$camp['id'] ?>">Attēli</a>
 
-                        <form method="post" action="slepeni.php#nometnes">
+                        <form method="post" action="administracija.php#nometnes">
                             <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
                             <input type="hidden" name="action" value="toggle_camp">
                             <input type="hidden" name="camp_id" value="<?= (int)$camp['id'] ?>">
@@ -868,7 +868,7 @@ input:focus,textarea:focus {
                             </button>
                         </form>
 
-                        <form method="post" action="slepeni.php#nometnes"
+                        <form method="post" action="administracija.php#nometnes"
                               onsubmit="return confirm('Vai tiešām dzēst šo nometni?');">
                             <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
                             <input type="hidden" name="action" value="delete_camp">
@@ -909,7 +909,7 @@ input:focus,textarea:focus {
         </div>
         <?php endif; ?>
 
-        <form method="post" action="slepeni.php#camp-form">
+        <form method="post" action="administracija.php#camp-form">
             <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
             <input type="hidden" name="action" value="save_camp">
             <input type="hidden" name="camp_id" value="<?= (int)($editCamp['id'] ?? 0) ?>">
@@ -993,7 +993,7 @@ input:focus,textarea:focus {
                 </button>
 
                 <?php if ($editCamp && !empty($editCamp['id'])): ?>
-                    <a class="btn secondary" href="slepeni.php#camp-form">
+                    <a class="btn secondary" href="administracija.php#camp-form">
                         Atcelt labošanu
                     </a>
                 <?php endif; ?>
