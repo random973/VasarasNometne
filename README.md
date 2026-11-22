@@ -27,7 +27,7 @@ Repozitorijā papildus ir `secrets.example.php`, `database/001_gallery.sql`, `do
 3. Izveido `includes/` un ievieto tajā `gallery_upload.php`. `gallery_admin.php` un `attels.php` jābūt tajā pašā mapē, kur `index.php`.
 4. `secrets.php` jāpaliek lokālam: `db.php` pašlaik ielasa `__DIR__ . '/secrets.php'`. Neaizstāj īsto `secrets.php` ar `secrets.example.php`. Pirms publiskas palaišanas ierobežo pieeju noslēpumiem servera līmenī vai pārvieto failu ārpus web saknes un atbilstoši pielāgo `db.php`.
 5. Pēc datubāzes rezerves kopijas pārbaudi `mm_camps.id` tipu/dzini un izpildi `database/001_gallery.sql` **phpMyAdmin SQL sadaļā**, nevis kopē SQL failu publiskajā mapē. Nepieciešams MySQL/MariaDB InnoDB; PHP GD, Fileinfo un mysqli/mysqlnd. Vairāk: `docs/gallery-testing.md`.
-6. Pārbaudi vietni pārlūkā, sākot ar `/mm/VasarasNometne/` (sākumlapa), `/mm/VasarasNometne/login.php` (pieslēgšanās), `administracija.php` (administrācija) un `gallery_admin.php` (galerija).
+6. Pārbaudi vietni pārlūkā, izmantojot hostinga faktisko publisko URL. Ja `mm` ir URL ceļa daļa, sākumlapa var būt `/mm/VasarasNometne/`; citādi tā būs atbilstošajā `VasarasNometne/` adresē. Pārbaudi arī `login.php` (pieslēgšanās), `administracija.php` (administrācija) un `gallery_admin.php` (galerija).
 7. Kad jaunā vietne veiksmīgi pārbaudīta, izņem vecās publiski pieejamās versijas un apmācību failus (`login_nedross.php`, `login_dross.php`, `panelis.php`, `iziet.php`, `hashgen.php`, agrākā `VasarasNometne.php`), ja tie vairs nav vajadzīgi. Nemaini citus projektus, piemēram, `plaukts/`.
 
 ## Plūsmu kartējums
