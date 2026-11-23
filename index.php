@@ -58,6 +58,7 @@ while ($row = mysqli_fetch_assoc($result)) {
 // Publiskie attēli: nelasa pašus BLOB datus, tikai to metadatus.
 $gallery = [];
 $campCovers = [];
+$campPhotos = [];
 try {
     $result = mysqli_query($conn, 'SELECT g.id, g.camp_id, g.alt_text, g.width, g.height
         FROM mm_gallery_images g LEFT JOIN mm_camps c ON c.id = g.camp_id
@@ -66,8 +67,15 @@ try {
     if ($result) {
         while ($row = mysqli_fetch_assoc($result)) {
             $gallery[] = $row;
-            if ($row['camp_id'] !== null && !isset($campCovers[$row['camp_id']])) {
-                $campCovers[$row['camp_id']] = $row;
+            if ($row['camp_id'] !== null) {
+                $campId = (int)$row['camp_id'];
+                if (!isset($campCovers[$campId])) {
+                    $campCovers[$campId] = $row;
+                }
+                // Līdz trim publicētiem attēliem katras nometnes dialogam.
+                if (count($campPhotos[$campId] ?? []) < 3) {
+                    $campPhotos[$campId][] = $row;
+                }
             }
         }
     }
@@ -316,6 +324,80 @@ h1 {
     border-radius:var(--radius);
     background:#fff;
 }
+
+.camp-card {
+    position:relative;
+    cursor:pointer;
+    transition:transform .18s ease,box-shadow .18s ease;
+}
+.camp-card:hover { transform:translateY(-3px); box-shadow:0 15px 35px rgba(45,30,25,.12); }
+.camp-card:focus-within { outline:3px solid var(--accent); outline-offset:3px; }
+.camp-preview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+.camp-open {
+    display:inline-flex; gap:8px; align-items:center;
+    border:0; padding:0; margin-top:14px; background:transparent;
+    font:inherit; font-weight:750; color:var(--accent); cursor:pointer;
+}
+.camp-open::after { content:""; position:absolute; inset:0; }
+.camp-open:focus-visible { outline:none; }
+
+/* Same-page camp details, with native keyboard and focus handling */
+.camp-dialog {
+    width:min(980px,calc(100% - 28px)); max-width:980px; max-height:90vh;
+    padding:0; margin:auto; border:0; border-radius:22px;
+    background:#fff; color:var(--text); box-shadow:0 25px 80px rgba(15,20,30,.28);
+    overflow:auto;
+}
+.camp-dialog::backdrop { background:rgba(18,20,29,.72); }
+.camp-dialog-layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); }
+.camp-dialog-main { position:relative; min-width:0; padding:clamp(23px,4vw,40px); }
+.camp-dialog-main h2 { padding-right:32px; margin:10px 0 20px; line-height:1.2; }
+.camp-dialog-main h3 { font-size:1.08rem; margin:24px 0 9px; }
+.camp-dialog-main .eyebrow { padding-right:40px; }
+.camp-dialog-close {
+    position:absolute; top:18px; right:20px;
+    width:38px; height:38px; border:1px solid var(--border); border-radius:50%;
+    background:#fff; font-size:1.6rem; line-height:1; cursor:pointer;
+}
+.camp-dialog-close:hover { background:#fff1e7; }
+.camp-dialog button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.camp-modal-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.camp-modal-fact {
+    padding:12px; border:1px solid var(--border); border-radius:11px;
+    background:#fffaf6; overflow-wrap:anywhere;
+}
+.camp-modal-fact strong { display:block; margin-bottom:3px; font-size:.78rem; color:var(--muted); }
+.camp-modal-fact span { font-weight:750; }
+.camp-modal-description { overflow-wrap:anywhere; }
+.camp-modal-register { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding-top:10px; }
+.camp-modal-register button {
+    border:0; border-radius:11px; padding:12px 20px;
+    font:inherit; font-weight:750; background:#c8c1bd; color:#454047;
+    cursor:not-allowed;
+}
+.camp-modal-register small { color:var(--muted); }
+.camp-dialog-media {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    align-content:center; gap:12px; min-width:0; padding:clamp(16px,3vw,25px);
+    background:linear-gradient(135deg,#fff0e6,#ffe2d5);
+}
+.camp-dialog-media img {
+    display:block; width:100%; height:150px; object-fit:cover;
+    border-radius:12px; background:#fff;
+}
+.camp-dialog-media img:first-child { grid-column:1 / -1; height:250px; }
+.camp-dialog-media-empty {
+    grid-column:1 / -1; padding:38px 16px; border:2px dashed #e9ad91;
+    border-radius:14px; text-align:center; color:#854b33;
+}
+@media(max-width:730px) {
+    .camp-dialog-layout { grid-template-columns:1fr; }
+    .camp-dialog-media { order:-1; }
+    .camp-dialog-media img { height:110px; }
+    .camp-dialog-media img:first-child { height:175px; }
+    .camp-modal-facts { gap:8px; }
+}
+
 .card-body { padding:22px; }
 .card h3 { margin-bottom:8px; }
 
@@ -558,7 +640,7 @@ details p {
 
                     <?php foreach ($camps as $camp): ?>
 
-                        <article class="card">
+                        <article class="card camp-card">
 
                             <?php if (isset($campCovers[$camp['id']])): $cover = $campCovers[$camp['id']]; ?>
                                 <img class="camp-image" src="attels.php?id=<?= (int)$cover['id'] ?>"
@@ -572,7 +654,7 @@ details p {
 
                                 <h3><?= h($camp['title']) ?></h3>
 
-                                <p>
+                                <p class="camp-preview">
                                     <?= nl2br(h($camp['description'])) ?>
                                 </p>
 
@@ -591,8 +673,13 @@ details p {
                                 </span>
 
                                 <span class="tag">
-                                    <?= (int)$camp['capacity'] ?> vietas
+                                    <?= (int)$camp['capacity'] ?> kopējās vietas
                                 </span>
+
+                                <button class="camp-open" type="button"
+                                        aria-haspopup="dialog" aria-controls="camp-dialog-<?= (int)$camp['id'] ?>">
+                                    Skatīt nometni <span aria-hidden="true">→</span>
+                                </button>
 
                             </div>
                         </article>
@@ -600,6 +687,67 @@ details p {
                     <?php endforeach; ?>
 
                 </div>
+
+                <?php foreach ($camps as $camp): ?>
+                    <?php $photos = $campPhotos[(int)$camp['id']] ?? []; ?>
+                    <dialog class="camp-dialog" id="camp-dialog-<?= (int)$camp['id'] ?>"
+                            aria-labelledby="camp-dialog-title-<?= (int)$camp['id'] ?>">
+                        <div class="camp-dialog-layout">
+                            <div class="camp-dialog-main">
+                                <button class="camp-dialog-close" type="button"
+                                        aria-label="Aizvērt nometnes informāciju">×</button>
+                                <div class="eyebrow">Vasaras nometne</div>
+                                <h2 id="camp-dialog-title-<?= (int)$camp['id'] ?>"><?= h($camp['title']) ?></h2>
+                                <div class="camp-modal-facts">
+                                    <div class="camp-modal-fact">
+                                        <strong>Datumi</strong>
+                                        <span><?= h(date('d.m.Y', strtotime($camp['start_date']))) ?> –
+                                            <?= h(date('d.m.Y', strtotime($camp['end_date']))) ?></span>
+                                    </div>
+                                    <div class="camp-modal-fact">
+                                        <strong>Vecums</strong>
+                                        <span><?= (int)$camp['age_min'] ?>–<?= (int)$camp['age_max'] ?> gadi</span>
+                                    </div>
+                                    <div class="camp-modal-fact">
+                                        <strong>Cena</strong>
+                                        <span><?= h(number_format((float)$camp['price'], 2, ',', ' ')) ?> €</span>
+                                    </div>
+                                    <div class="camp-modal-fact">
+                                        <strong>Kopējais vietu skaits</strong>
+                                        <span><?= (int)$camp['capacity'] ?></span>
+                                    </div>
+                                </div>
+                                <h3>Par nometni</h3>
+                                <p class="camp-modal-description"><?= nl2br(h($camp['description'])) ?></p>
+                                <div class="camp-modal-register">
+                                    <button type="button" disabled
+                                            aria-describedby="camp-register-note-<?= (int)$camp['id'] ?>">
+                                        Pieteikties nometnei
+                                    </button>
+                                    <small id="camp-register-note-<?= (int)$camp['id'] ?>">
+                                        Pieteikšanās būs pieejama vēlāk.
+                                    </small>
+                                </div>
+                            </div>
+
+                            <aside class="camp-dialog-media" aria-label="Nometnes fotoattēli">
+                                <?php if (!$photos): ?>
+                                    <div class="camp-dialog-media-empty">
+                                        <strong>⛺ Attēli vēl nav pievienoti</strong>
+                                        <p>Šīs nometnes fotoattēli šeit parādīsies vēlāk.</p>
+                                    </div>
+                                <?php else: ?>
+                                    <?php foreach ($photos as $photo): ?>
+                                        <img src="attels.php?id=<?= (int)$photo['id'] ?>"
+                                             alt="<?= h($photo['alt_text']) ?>"
+                                             width="<?= (int)$photo['width'] ?>"
+                                             height="<?= (int)$photo['height'] ?>" loading="lazy">
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </aside>
+                        </div>
+                    </dialog>
+                <?php endforeach; ?>
 
             <?php endif; ?>
 
@@ -739,6 +887,23 @@ details p {
     });
     notice.hidden = false;
 })();
+
+// Nometņu detaļas atveras šajā pašā lapā. Native <dialog> nodrošina Esc, fokusa atgriešanu.
+document.querySelectorAll('.camp-open').forEach(button => {
+    button.addEventListener('click', () => {
+        const dialog = document.getElementById(button.getAttribute('aria-controls'));
+        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+    });
+});
+document.querySelectorAll('.camp-dialog').forEach(dialog => {
+    dialog.querySelector('.camp-dialog-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+});
 </script>
 </body>
 </html>
