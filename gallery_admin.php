@@ -162,6 +162,14 @@ input,select,button{font:inherit}input:not([type=checkbox]),select{width:100%;mi
 input[type=file]{max-width:100%}.field{margin-bottom:14px}.check{display:flex;align-items:flex-start;gap:8px;font-weight:500;margin:12px 0}.check input{margin-top:4px;flex:none;accent-color:var(--orange)}
 button{border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:750;background:linear-gradient(120deg,#b91c1c,#f97316);color:#fff}
 .secondary{background:#f3eee9;color:#50342b}.danger{background:#fff0ee;color:#ad2c21}.delete{margin-top:12px}
+/* Saglabāšana: pelēks, ja nekas nav mainīts; oranžs, ja drīkst saglabāt. */
+.gallery-save{background:#f3eee9;color:#50342b;transition:background .15s,box-shadow .15s}
+.gallery-save:disabled{background:#f3eee9;color:#756d68;cursor:not-allowed}
+.gallery-save.is-ready{background:linear-gradient(120deg,#b91c1c,#f97316);color:#fff;box-shadow:0 5px 16px rgba(217,83,36,.19)}
+.gallery-save.is-ready:hover{filter:brightness(1.07)}
+.gallery-save-status{display:block;min-height:1.5em;margin:7px 0 0;font-size:.82rem;color:var(--muted)}
+.gallery-save-status.needs-action{color:#a22a20}
+.gallery-save-status.is-ready{color:#196b44}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b94b13;outline-offset:3px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
 .card img{width:100%;height:180px;object-fit:contain;background:#f5f1ec;border-radius:9px;display:block;margin-bottom:12px}
@@ -215,7 +223,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
         <article class="card">
             <img src="attels.php?id=<?= $id ?>&amp;preview=1" alt="<?= h($image['alt_text']) ?>" loading="lazy" width="<?= (int)$image['width'] ?>" height="<?= (int)$image['height'] ?>">
             <p class="state <?= (int)$image['is_published'] ? 'live' : 'draft' ?>"><?= (int)$image['is_published'] ? 'Publicēts' : 'Melnraksts' ?> · <?= (int)$image['width'] ?> × <?= (int)$image['height'] ?> px</p>
-            <form method="post">
+            <form class="gallery-edit-form" method="post">
                 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
                 <input type="hidden" name="action" value="save">
                 <input type="hidden" name="image_id" value="<?= $id ?>">
@@ -234,7 +242,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
                 </div>
                 <label class="check"><input type="checkbox" name="is_published" value="1" <?= (int)$image['is_published'] ? 'checked' : '' ?>> Publicēt attēlu</label>
                 <label class="check"><input type="checkbox" name="rights_confirmed" value="1"> Apstiprinu, ka ir tiesisks pamats attēla publicēšanai un nepieciešamās atļaujas.</label>
-                <button class="secondary" type="submit">Saglabāt izmaiņas</button>
+                <button class="gallery-save" type="submit">Saglabāt izmaiņas</button>
+                <small class="gallery-save-status" role="status" aria-live="polite"></small>
             </form>
             <form class="delete" method="post" onsubmit="return confirm('Vai tiešām dzēst šo attēlu?');">
                 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
@@ -248,5 +257,59 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     <p class="footer">Ar nepublicētu nometni saistītie attēli nav publiski pieejami, pat ja attēls atzīmēts kā publicēts.</p>
     <?php endif; ?>
 </main>
+<script>
+(() => {
+    document.querySelectorAll('.gallery-edit-form').forEach(form => {
+        const alt = form.elements.namedItem('alt_text');
+        const camp = form.elements.namedItem('camp_id');
+        const published = form.elements.namedItem('is_published');
+        const rights = form.elements.namedItem('rights_confirmed');
+        const save = form.querySelector('.gallery-save');
+        const status = form.querySelector('.gallery-save-status');
+
+        // Saglabājam sākotnējās vērtības. Tiesību apstiprinājums nav
+        // galerijas datu maiņa, tāpēc pats par sevi neaktivizē pogu.
+        const initial = {
+            alt: alt.value.trim(),
+            camp: camp.value,
+            published: published.checked
+        };
+
+        function updateSaveState() {
+            const currentAlt = alt.value.trim();
+            const changed = currentAlt !== initial.alt ||
+                camp.value !== initial.camp ||
+                published.checked !== initial.published;
+            // Atbilst servera galerijas alt teksta pamatnoteikumiem.
+            const altValid = currentAlt.length > 0 &&
+                Array.from(currentAlt).length <= 250 &&
+                !/[\u0000-\u001F\u007F]/.test(currentAlt);
+            const rightsValid = !published.checked || rights.checked;
+            const ready = changed && altValid && rightsValid && form.checkValidity();
+
+            save.disabled = !ready;
+            save.classList.toggle('is-ready', ready);
+            status.classList.toggle('needs-action', changed && !ready);
+            status.classList.toggle('is-ready', ready);
+
+            if (!changed) {
+                status.textContent = 'Nav nesaglabātu izmaiņu.';
+            } else if (!altValid) {
+                status.textContent = 'Ievadi derīgu alternatīvo tekstu (1–250 rakstzīmes).';
+            } else if (!rightsValid) {
+                status.textContent = 'Lai saglabātu publicētu attēlu, apstiprini publicēšanas tiesības.';
+            } else if (!form.checkValidity()) {
+                status.textContent = 'Pārbaudi obligātos laukus.';
+            } else {
+                status.textContent = 'Izmaiņas ir gatavas saglabāšanai.';
+            }
+        }
+
+        form.addEventListener('input', updateSaveState);
+        form.addEventListener('change', updateSaveState);
+        updateSaveState();
+    });
+})();
+</script>
 </body>
 </html>
