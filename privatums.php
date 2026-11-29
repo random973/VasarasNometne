@@ -84,8 +84,23 @@ footer a { color:#ffc19c; }
         <p>Kontaktinformācija datu aizsardzības jautājumiem: [jāprecizē].</p>
 
         <h3>2. Kādi dati tiek apstrādāti un kāpēc?</h3>
-        <p>Publiskajā sākumlapā pašlaik var apskatīt nometņu informāciju.
-        Pieteikšanās, atsauksmju iesniegšanas un kontaktformas vēl nav aktīvas.</p>
+        <p>Publiskajā sākumlapā var apskatīt nometņu informāciju.
+        Pieteikšanās prototipā tiek prasīts vecāka vai aizbildņa vārds,
+        e-pasts un tālrunis, bērna vārds un vecums, nometnes izvēle,
+        kā arī neobligātas būtiskas aprūpes piezīmes. Šī informācija
+        nepieciešama pieteikuma reģistrēšanai, vietu uzskaitei un
+        administratora izskatīšanai. Pieteikumam var būt statuss
+        “jauns”, “apstiprināts” vai “noraidīts”.</p>
+        <p>Informācija par alerģijām, medikamentiem un veselības stāvokli
+        ir īpašu kategoriju personas dati. Tos nedrīkst vākt īstā
+        pakalpojumā bez atbilstoša tiesiskā pamata un papildu aizsardzības.
+        Šī versija ir skolas prototips: pieteikšanās formā pašlaik
+        jāizmanto tikai izdomāta testa informācija.</p>
+        <p>Pieteikšanās ir sākotnējs pieprasījums, nevis pilna bērna
+        nometnes dalībnieka anketa vai līgums. Pirms faktiskas dalības
+        var būt nepieciešami papildu normatīvajos aktos noteikti dati.</p>
+        <p>Automātiski e-pasti, rēķini, maksājumu apstrāde, atsauksmju
+        iesniegšana un kontaktforma šobrīd nav ieviesti.</p>
         <p>Administrācijas autentifikācijai tiek izmantots lietotājvārds,
         ievadītā parole pārbaudes laikā, datubāzē glabāta paroles
         jaucējvērtība un sesijas dati. Nolūks ir nodrošināt piekļuvi
@@ -103,10 +118,16 @@ footer a { color:#ffc19c; }
         iespējams paslēpt vai dzēst, taču apmeklētāju jau saglabātās kopijas
         tas neatsauc. Glabāšanas termiņi un rezerves kopiju politika jāprecizē.</p>
 
+        <p>Publiskās pieteikšanās drošībai tiek izmantota sesija un CSRF
+        aizsardzības tokens. Pieteikumu dati ir redzami tikai autorizētam
+        administratoram un netiek publicēti apmeklētājiem.</p>
+
         <h3>3. Tiesiskie pamati, glabāšana un saņēmēji</h3>
-        <p>Autentifikācijas un drošības datu apstrādes tiesiskais pamats
-        atbilstoši Vispārīgās datu aizsardzības regulas 6. pantam
-        jāprecizē faktiskajam datu pārzinim.</p>
+        <p>Autentifikācijas, pieteikumu un drošības datu apstrādes
+        tiesiskais pamats saskaņā ar Vispārīgās datu aizsardzības
+        regulas 6. pantu, kā arī atsevišķs 9. panta nosacījums veselības
+        datiem, jānosaka un jādokumentē faktiskajam datu pārzinim
+        pirms reālu personu datu pieņemšanas.</p>
         <p>Datu glabāšanas termiņi, saņēmēji (tostarp hostinga nodrošinātājs)
         un informācija par iespējamu datu nodošanu ārpus Eiropas Ekonomikas
         zonas vēl jāapstiprina. Pieslēgšanās bloķēšanas ilgums nav tas pats,
@@ -122,9 +143,11 @@ footer a { color:#ffc19c; }
         <a href="https://www.dvi.gov.lv/">Datu valsts inspekcijā</a>.</p>
 
         <h3>5. Turpmākās funkcijas un atjauninājumi</h3>
-        <p>Pirms pieteikumu, bērnu un vecāku datu, e-pastu, maksājumu
-        vai citu jaunu datu apstrādes funkciju ieviešanas politika tiks
-        papildināta. Šobrīd tā neapraksta vēl neizveidotas sistēmas kā aktīvas.</p>
+        <p>Pirms šī prototipa izmantošanas ar reāliem dalībniekiem
+        jāprecizē datu pārzinis, glabāšanas termiņi, datu subjekta
+        pieprasījumu kanāls, drošības pasākumi, veselības datu
+        apstrādes nosacījumi un faktiskie saņēmēji. E-pasta un maksājumu
+        funkcijas vēlāk tiks aprakstītas atsevišķi.</p>
         <p><strong>Prototipa redakcija:</strong> 1.0.</p>
     </section>
 
@@ -137,8 +160,8 @@ footer a { color:#ffc19c; }
             <article class="cookie-item">
                 <h3>PHP sesijas sīkdatne (parasti PHPSESSID)</h3>
                 <p><strong>Veids:</strong> tehniski nepieciešama.</p>
-                <p><strong>Nolūks:</strong> saglabāt administrācijas
-                autentifikācijas sesiju un nodrošināt piekļuves aizsardzību.</p>
+                <p><strong>Nolūks:</strong> saglabāt administrācijas autentifikācijas
+                sesiju un aizsargāt publiskās pieteikuma formas pieprasījumus.</p>
                 <p><strong>Saņēmējs:</strong> vietnes serveris (pirmās puses sīkdatne).</p>
                 <p><strong>Ilgums:</strong> atkarīgs no PHP sesijas un
                 hostinga konfigurācijas; precīzs nosaukums un ilgums jāpārbauda serverī.</p>
