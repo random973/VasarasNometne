@@ -55,6 +55,22 @@ while ($row = mysqli_fetch_assoc($result)) {
     $camps[] = $row;
 }
 
+// Vietas aizņem gan jauni, gan apstiprināti pieteikumi.
+// Ja nav uzstādīta pieteikumu tabula, pieteikšanās nav pieejama.
+$applicationsReady = false;
+$occupiedByCamp = [];
+try {
+    $result = mysqli_query($conn,
+        "SELECT camp_id,COUNT(*) AS occupied FROM mm_applications
+         WHERE status IN ('jauns','apstiprinats') GROUP BY camp_id");
+    while ($row = mysqli_fetch_assoc($result)) {
+        $occupiedByCamp[(int)$row['camp_id']] = (int)$row['occupied'];
+    }
+    $applicationsReady = true;
+} catch (mysqli_sql_exception $ex) {
+    error_log('Pieteikumu skaita nolasīšana neizdevās.');
+}
+
 // Publiskie attēli: nelasa pašus BLOB datus, tikai to metadatus.
 $gallery = [];
 $campCovers = [];
@@ -375,6 +391,18 @@ h1 {
     font:inherit; font-weight:750; background:#c8c1bd; color:#454047;
     cursor:not-allowed;
 }
+.camp-modal-register .camp-apply-link {
+    border-radius:11px;
+    padding:12px 20px;
+    background:linear-gradient(110deg,var(--accent),var(--accent-light));
+    color:#fff;
+    font-weight:750;
+    text-decoration:none;
+}
+.camp-modal-register .camp-apply-link:hover { filter:brightness(1.05); }
+.camp-modal-register .camp-apply-link:focus-visible {
+    outline:3px solid var(--accent); outline-offset:3px;
+}
 .camp-modal-register small { color:var(--muted); }
 .camp-dialog-media {
     display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
@@ -673,7 +701,11 @@ details p {
                                 </span>
 
                                 <span class="tag">
-                                    <?= (int)$camp['capacity'] ?> kopējās vietas
+                                    <?php if ($applicationsReady): ?>
+                                        <?= max(0,(int)$camp['capacity'] - ($occupiedByCamp[(int)$camp['id']] ?? 0)) ?> brīvas vietas
+                                    <?php else: ?>
+                                        <?= (int)$camp['capacity'] ?> kopējās vietas
+                                    <?php endif; ?>
                                 </span>
 
                                 <button class="camp-open" type="button"
@@ -689,7 +721,11 @@ details p {
                 </div>
 
                 <?php foreach ($camps as $camp): ?>
-                    <?php $photos = $campPhotos[(int)$camp['id']] ?? []; ?>
+                    <?php
+                        $photos = $campPhotos[(int)$camp['id']] ?? [];
+                        $freePlaces = max(0,(int)$camp['capacity'] - ($occupiedByCamp[(int)$camp['id']] ?? 0));
+                        $canApply = $applicationsReady && $freePlaces > 0 && $camp['start_date'] >= date('Y-m-d');
+                    ?>
                     <dialog class="camp-dialog" id="camp-dialog-<?= (int)$camp['id'] ?>"
                             aria-labelledby="camp-dialog-title-<?= (int)$camp['id'] ?>">
                         <div class="camp-dialog-layout">
@@ -713,20 +749,28 @@ details p {
                                         <span><?= h(number_format((float)$camp['price'], 2, ',', ' ')) ?> €</span>
                                     </div>
                                     <div class="camp-modal-fact">
-                                        <strong>Kopējais vietu skaits</strong>
-                                        <span><?= (int)$camp['capacity'] ?></span>
+                                        <strong><?= $applicationsReady ? 'Brīvās vietas' : 'Kopējais vietu skaits' ?></strong>
+                                        <span><?= $applicationsReady ? $freePlaces : (int)$camp['capacity'] ?></span>
                                     </div>
                                 </div>
                                 <h3>Par nometni</h3>
                                 <p class="camp-modal-description"><?= nl2br(h($camp['description'])) ?></p>
                                 <div class="camp-modal-register">
-                                    <button type="button" disabled
-                                            aria-describedby="camp-register-note-<?= (int)$camp['id'] ?>">
-                                        Pieteikties nometnei
-                                    </button>
-                                    <small id="camp-register-note-<?= (int)$camp['id'] ?>">
-                                        Pieteikšanās būs pieejama vēlāk.
-                                    </small>
+                                    <?php if ($canApply): ?>
+                                        <a class="camp-apply-link" href="pieteikties.php?camp=<?= (int)$camp['id'] ?>">
+                                            Pieteikties nometnei
+                                        </a>
+                                        <small>Nosūti pieteikumu administratora izskatīšanai.</small>
+                                    <?php else: ?>
+                                        <button type="button" disabled
+                                                aria-describedby="camp-register-note-<?= (int)$camp['id'] ?>">
+                                            Pieteikties nometnei
+                                        </button>
+                                        <small id="camp-register-note-<?= (int)$camp['id'] ?>">
+                                            <?= !$applicationsReady ? 'Pieteikšanās sistēma vēl nav uzstādīta.' :
+                                                ($freePlaces <= 0 ? 'Visas vietas ir aizņemtas.' : 'Pieteikšanās ir slēgta, jo nometne jau sākusies.') ?>
+                                        </small>
+                                    <?php endif; ?>
                                 </div>
                             </div>
 
