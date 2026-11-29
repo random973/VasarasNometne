@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 http_build_query(['camp'=>$backCamp,'status'=>$backStatus]),true,303);
             exit;
         } catch (DomainException $ex) {
-            if ($conn->errno || true) { try { mysqli_rollback($conn); } catch (Throwable $ignored) {} }
+            try { mysqli_rollback($conn); } catch (Throwable $ignored) {}
             $errors[] = $ex->getMessage();
         } catch (Throwable $ex) {
             try { mysqli_rollback($conn); } catch (Throwable $ignored) {}
@@ -241,7 +241,7 @@ button,.button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;backg
         </section>
 
         <h2>Pieteikumu saraksts</h2>
-        <p class="muted">Rādīti līdz 250 jaunākie pieteikumi atbilstoši filtriem. Pilnais kopskaits redzams statistikā.</p>
+        <p class="muted">Rādīti līdz 250 pieteikumiem atbilstoši filtriem (jaunie vispirms). Pilnais kopskaits redzams statistikā.</p>
         <?php if (!$applications): ?><p class="panel muted">Šobrīd nav atbilstošu pieteikumu.</p><?php endif; ?>
         <div class="cards">
             <?php foreach ($applications as $app): ?>
@@ -260,7 +260,7 @@ button,.button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;backg
                     </details>
                 <?php else: ?><p class="muted">Īpaši aprūpes nosacījumi nav norādīti.</p><?php endif; ?>
 
-                <form method="post" class="controls" onsubmit="return this.new_status.value!=='noraidits' || confirm('Noraidīt pieteikumu? Vieta kļūs brīva.');">
+                <form method="post" class="controls" onsubmit="return this.elements.namedItem('new_status').value !== 'noraidits' || confirm('Noraidīt pieteikumu? Vieta kļūs brīva.');">
                     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                     <input type="hidden" name="application_id" value="<?= (int)$app['id'] ?>">
                     <input type="hidden" name="return_camp" value="<?= $filterCamp ?>">
