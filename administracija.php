@@ -213,6 +213,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Vietu skaitam jābūt no 1 līdz 65535.';
         }
 
+        // Nometnes vietu limitu nedrīkst samazināt zem jau aizņemto vietu skaita.
+        // Bloķējam to pašu nometnes rindu, kuru bloķē pieteikšanās.
+        $campEditLocked = false;
+        if (!$errors && $campId > 0) {
+            try {
+                mysqli_begin_transaction($conn);
+                $stmt = mysqli_prepare($conn, 'SELECT id FROM mm_camps WHERE id=? FOR UPDATE');
+                mysqli_stmt_bind_param($stmt, 'i', $campId);
+                mysqli_stmt_execute($stmt);
+                $existing = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+                mysqli_stmt_close($stmt);
+                if (!$existing) {
+                    $errors[] = 'Rediģējamā nometne vairs neeksistē.';
+                } else {
+                    $stmt = mysqli_prepare($conn,
+                        "SELECT COUNT(*) AS occupied FROM mm_applications
+                         WHERE camp_id=? AND status IN ('jauns','apstiprinats')");
+                    mysqli_stmt_bind_param($stmt, 'i', $campId);
+                    mysqli_stmt_execute($stmt);
+                    $occupied = (int)mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['occupied'];
+                    mysqli_stmt_close($stmt);
+                    if ($capacity < $occupied) {
+                        $errors[] = 'Vietu limitu nevar samazināt zem aizņemto vietu skaita (' . $occupied . ').';
+                    }
+                }
+                if ($errors) {
+                    mysqli_rollback($conn);
+                } else {
+                    $campEditLocked = true;
+                }
+            } catch (Throwable $ex) {
+                try { mysqli_rollback($conn); } catch (Throwable $ignored) {}
+                error_log('Nometnes vietu limita pārbaude neizdevās.');
+                $errors[] = 'Neizdevās pārbaudīt vietu limitu. Vai izveidota mm_applications tabula?';
+            }
+        }
+
         if (!$errors) {
 
             if ($campId > 0) {
@@ -268,12 +305,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            mysqli_stmt_execute($stmt);
-            mysqli_stmt_close($stmt);
+            try {
+                mysqli_stmt_execute($stmt);
+                mysqli_stmt_close($stmt);
+                if ($campEditLocked) mysqli_commit($conn);
+            } catch (Throwable $ex) {
+                if ($campEditLocked) {
+                    try { mysqli_rollback($conn); } catch (Throwable $ignored) {}
+                }
+                error_log('Nometnes saglabāšana neizdevās.');
+                $errors[] = 'Neizdevās saglabāt nometni.';
+            }
 
-            header('Location: administracija.php?msg=camp#nometnes');
-            exit;
+            if (!$errors) {
+                header('Location: administracija.php?msg=camp#nometnes');
+                exit;
+            }
         }
+
     }
 
     // Publicē, paslēpj vai dzēš nometni
@@ -304,11 +353,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $msg = 'deleted';
             }
 
-            mysqli_stmt_bind_param($stmt, 'i', $campId);
-            mysqli_stmt_execute($stmt);
-            mysqli_stmt_close($stmt);
-
-            header('Location: administracija.php?msg=' . $msg . '#nometnes');
+            // Pieteikumi netiek dzēsti kopā ar nometni; FK ON DELETE RESTRICT.
+            // Pirms DELETE sniedzam skaidru kļūdu, nevis MySQL izņēmumu.
+            if ($action === 'delete_camp') {
+                try {
+                    $check = mysqli_prepare($conn, 'SELECT COUNT(*) AS n FROM mm_applications WHERE camp_id=?');
+                    mysqli_stmt_bind_param($check, 'i', $campId);
+                    mysqli_stmt_execute($check);
+                    $n = (int)mysqli_fetch_assoc(mysqli_stmt_get_result($check))['n'];
+                    mysqli_stmt_close($check);
+                    if ($n > 0) $errors[] = 'Nometnei ir ' . $n .
+                        ' pieteikumi. Datu saglabāšanai to nevar dzēst.';
+                } catch (mysqli_sql_exception $ex) {
+                    if ((int)$ex->getCode() !== 1146) {
+                        $errors[] = 'Neizdevās pārbaudīt nometnes pieteikumus.';
+                    }
+                }
+            }
+            if (!$errors) {
+                try {
+                    mysqli_stmt_bind_param($stmt, 'i', $campId);
+                    mysqli_stmt_execute($stmt);
+                    mysqli_stmt_close($stmt);
+                    header('Location: administracija.php?msg=' . $msg . '#nometnes');
+                    exit;
+                } catch (Throwable $ex) {
+                    error_log('Nometnes statusa/dzēšanas darbība neizdevās.');
+                    $errors[] = 'Darbību nevar pabeigt. Pārbaudi nometnes pieteikumus.';
+                }
+            }
             exit;
         }
     }
@@ -721,6 +794,7 @@ input:focus,textarea:focus {
         <a href="#nometnes">⛺ Nometnes</a>
         <a href="#camp-form">＋ Pievienot nometni</a>
         <a href="gallery_admin.php">▣ Galerija</a>
+        <a href="pieteikumi_admin.php">☷ Pieteikumi un statistika</a>
         <a href="index.php">↗ Publiskā lapa</a>
     </nav>
 
@@ -748,6 +822,11 @@ input:focus,textarea:focus {
 
     <?php if ($message): ?>
         <div class="notice">✓ <?= h($message) ?></div>
+    <?php endif; ?>
+    <?php if ($errors && in_array($_POST['action'] ?? '', ['delete_camp','toggle_camp'], true)): ?>
+        <div class="notice error" role="alert">
+            <?php foreach ($errors as $error): ?><p><?= h($error) ?></p><?php endforeach; ?>
+        </div>
     <?php endif; ?>
 
     <div class="stats">
@@ -1002,8 +1081,8 @@ input:focus,textarea:focus {
     </section>
 
     <div class="footer-note">
-        Nākamie posmi: pieteikumi, atsauksmes,
-        galerija, e-pasti un rēķini.
+        Pieteikumu izskatīšana pieejama sadaļā “Pieteikumi un statistika”.
+        E-pasti un rēķini vēl nav ieviesti.
     </div>
 </main>
 </div>
