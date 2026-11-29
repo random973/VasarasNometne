@@ -381,8 +381,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     error_log('Nometnes statusa/dzēšanas darbība neizdevās.');
                     $errors[] = 'Darbību nevar pabeigt. Pārbaudi nometnes pieteikumus.';
                 }
+            } else {
+                mysqli_stmt_close($stmt);
             }
-            exit;
         }
     }
 }
