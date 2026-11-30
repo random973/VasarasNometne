@@ -241,6 +241,13 @@ textarea{min-height:100px;resize:vertical}input[aria-invalid=true],textarea[aria
 .checkbox input{margin:5px 0 0;flex-shrink:0;accent-color:var(--orange)}
 button{font:inherit;cursor:pointer;font-weight:750;border:0;color:white;background:linear-gradient(115deg,var(--red),var(--orange));border-radius:11px;padding:12px 20px}
 button:disabled{background:#bdbdbd;cursor:not-allowed}
+/* Pieteikuma pogai ir īsta gatavības indikācija: pelēka, kamēr forma nav derīga. */
+.application-submit{background:#d5d0cb;color:#535057;cursor:default;transition:background .16s,box-shadow .16s}
+.application-submit.is-ready{background:linear-gradient(115deg,var(--red),var(--orange));color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(206,57,38,.22)}
+.application-submit.is-ready:hover{filter:brightness(1.05)}
+.application-submit:disabled{background:#d5d0cb;color:#535057;cursor:not-allowed;box-shadow:none}
+.application-submit-status{display:block;color:var(--muted);font-size:.87rem;max-width:530px}
+.application-submit-status.is-ready{color:#267348}
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
 .notice{padding:14px 18px;border-radius:10px;background:#fff0e7;border:1px solid #e7b99f;margin:15px 0}
 .notice.error{background:#fff2f1;border-color:#d7918e;color:#8f211c}
@@ -249,6 +256,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}}
 </style>
+<noscript><style>.application-submit:not(:disabled){background:linear-gradient(115deg,var(--red),var(--orange));color:#fff;cursor:pointer}</style></noscript>
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="index.php#nometnes"><span>☀</span> Vasaras nometnes</a><a href="index.php#nometnes">← Atpakaļ uz nometnēm</a></div></header>
@@ -323,11 +331,77 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
                     Esmu iepazinies ar <a href="privatums.php#privatuma-politika" target="_blank" rel="noopener">privātuma informāciju</a>.</label>
                 <?= fieldError($errors,'privacy_ack') ?>
                 <p class="muted">Pēc iesniegšanas pieteikums gaida apstiprināšanu. E-pasts un maksājuma informācija pagaidām netiek nosūtīti.</p>
-                <div class="actions"><button type="submit">Iesniegt pieteikumu</button><a href="index.php#nometnes">Atcelt</a></div>
+                <div class="actions">
+                    <button class="application-submit" type="submit" id="application-submit"
+                            aria-describedby="application-submit-status">
+                        Iesniegt pieteikumu
+                    </button>
+                    <a href="index.php#nometnes">Atcelt</a>
+                </div>
+                <small class="application-submit-status" id="application-submit-status" role="status" aria-live="polite">
+                    Aizpildi obligātos laukus un apstiprini abas izvēles.
+                </small>
+                <noscript><p class="muted">JavaScript nav ieslēgts. Formu joprojām vari nosūtīt; nepieciešamie lauki tiks pārbaudīti serverī.</p></noscript>
             </section>
         </form>
         <?php endif; ?>
     <?php endif; ?>
 </main>
+<script>
+(() => {
+    const form = document.querySelector('form[action^="pieteikties.php?camp="]');
+    if (!form) return;
+
+    const submit = document.getElementById('application-submit');
+    const status = document.getElementById('application-submit-status');
+    const input = name => form.elements.namedItem(name);
+    const guardian = input('guardian_confirm');
+    const privacy = input('privacy_ack');
+    const requiredNames = [
+        'guardian_name', 'guardian_email', 'guardian_phone',
+        'child_name', 'child_age'
+    ];
+
+    function updateSubmitState() {
+        const required = requiredNames.map(input);
+        const filled = required.every(field => field && field.value.trim().length > 0);
+        const basicValidity = required.every(field => field && field.checkValidity());
+        const guardianName = input('guardian_name').value.trim();
+        const childName = input('child_name').value.trim();
+        const namesValid = guardianName.length >= 2 && childName.length >= 2;
+        const phone = input('guardian_phone').value.trim();
+        const digits = phone.replace(/\D/g, '');
+        const phoneValid = /^\+?[0-9 ()-]{8,40}$/.test(phone) &&
+            digits.length >= 8 && digits.length <= 15;
+        const care = input('care_notes');
+        const careValid = care && care.checkValidity();
+        const checked = guardian.checked && privacy.checked;
+        const valid = filled && basicValidity && namesValid && phoneValid && careValid;
+        const ready = valid && checked && form.checkValidity();
+
+        submit.disabled = !ready;
+        submit.classList.toggle('is-ready', ready);
+        status.classList.toggle('is-ready', ready);
+
+        if (!filled) {
+            status.textContent = 'Aizpildi visus obligātos laukus, lai iesniegtu pieteikumu.';
+        } else if (!valid) {
+            status.textContent = 'Pārbaudi ievadītos datus (vārdi, e-pasts, tālrunis un vecums).';
+        } else if (!guardian.checked && !privacy.checked) {
+            status.textContent = 'Atzīmē abas apstiprinājuma izvēles.';
+        } else if (!guardian.checked) {
+            status.textContent = 'Apstiprini, ka esi bērna likumiskais pārstāvis.';
+        } else if (!privacy.checked) {
+            status.textContent = 'Apstiprini, ka esi iepazinies ar privātuma informāciju.';
+        } else {
+            status.textContent = 'Pieteikums ir gatavs iesniegšanai.';
+        }
+    }
+
+    form.addEventListener('input', updateSubmitState);
+    form.addEventListener('change', updateSubmitState);
+    updateSubmitState();
+})();
+</script>
 </body>
 </html>
