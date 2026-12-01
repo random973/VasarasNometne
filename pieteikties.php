@@ -259,7 +259,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 <noscript><style>.application-submit:not(:disabled){background:linear-gradient(115deg,var(--red),var(--orange));color:#fff;cursor:pointer}</style></noscript>
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="index.php#nometnes"><span>☀</span> Vasaras nometnes</a><a href="index.php#nometnes">← Atpakaļ uz nometnēm</a></div></header>
+<header><div class="wrap"><a class="brand" href="index.php#nometnes"><span>☀</span> Vasaras nometnes</a><a href="index.php#nometnes">← Atpakaļ uz nometnēm</a><a href="zinot_kludu.php?page=pieteikties.php%3Fcamp%3D<?= (int)$campId ?>">🐛 Ziņot par kļūdu</a></div></header>
 <main class="wrap">
     <p class="muted">Pieteikšanās nometnei</p>
     <h1><?= e($camp['title']) ?></h1>
