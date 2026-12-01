@@ -796,6 +796,7 @@ input:focus,textarea:focus {
         <a href="#camp-form">＋ Pievienot nometni</a>
         <a href="gallery_admin.php">▣ Galerija</a>
         <a href="pieteikumi_admin.php">☷ Pieteikumi un statistika</a>
+        <a href="kludas_admin.php">🐛 Kļūdu ziņojumi</a>
         <a href="index.php">↗ Publiskā lapa</a>
     </nav>
 
