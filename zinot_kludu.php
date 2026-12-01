@@ -25,7 +25,7 @@ function textLength(string $text): int {
 // neparakstītus ārējus URL, atgriezeniskās saites un query-string sensitīvus datus.
 function safePage($value): string {
     if (!is_string($value)) return 'index.php';
-    return preg_match('/\A(?:index\.php|privatums\.php|pieteikties\.php(?:\?camp=[1-9][0-9]{0,9})?)\z/D', $value)
+    return preg_match('/\A(?:index\.php|privatums\.php|login\.php|pieteikties\.php(?:\?camp=[1-9][0-9]{0,9})?)\z/D', $value)
         ? $value : 'index.php';
 }
 function errorFor(array $errors, string $field): string {
@@ -143,7 +143,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $sourceLabel = $page === 'index.php' ? 'Sākumlapa'
-    : ($page === 'privatums.php' ? 'Privātuma politika' : 'Nometnes pieteikšanās');
+    : ($page === 'privatums.php' ? 'Privātuma politika'
+    : ($page === 'login.php' ? 'Administratora pieslēgšanās' : 'Nometnes pieteikšanās'));
 ?>
 <!doctype html>
 <html lang="lv">
