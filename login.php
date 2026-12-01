@@ -500,6 +500,7 @@ input:focus {
     <nav class="privacy-links" aria-label="Privātuma informācija">
         <a href="privatums.php#privatuma-politika">Privātuma politika</a>
         <a href="privatums.php#sikdatnes">Sīkdatņu politika</a>
+        <a href="zinot_kludu.php?page=login.php">🐛 Ziņot par kļūdu</a>
     </nav>
 
 </div>
