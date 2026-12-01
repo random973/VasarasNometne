@@ -188,7 +188,7 @@ button,.button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;backg
 </style>
 </head>
 <body>
-<header><div class="wrap"><strong>☀ Pieteikumu pārvaldība</strong><nav aria-label="Administrācijas navigācija"><a href="administracija.php">Nometnes</a> · <a href="gallery_admin.php">Galerija</a> · <a href="index.php">Publiskā lapa</a> · <a href="login.php?logout=1">Iziet</a></nav></div></header>
+<header><div class="wrap"><strong>☀ Pieteikumu pārvaldība</strong><nav aria-label="Administrācijas navigācija"><a href="administracija.php">Nometnes</a> · <a href="gallery_admin.php">Galerija</a> · <a href="kludas_admin.php">Kļūdu ziņojumi</a> · <a href="index.php">Publiskā lapa</a> · <a href="login.php?logout=1">Iziet</a></nav></div></header>
 <main class="wrap">
     <h1>Pieteikumi</h1>
     <p class="muted">Izskati nometņu pieteikumus. <strong>Automātiski e-pasti un rēķini vēl netiek sūtīti.</strong> Testēšanai izmanto tikai izdomātus personas un veselības datus.</p>
