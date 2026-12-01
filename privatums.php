@@ -62,6 +62,7 @@ footer a { color:#ffc19c; }
         <nav aria-label="Privātuma sadaļas">
             <a href="#privatuma-politika">Privātuma politika</a>
             <a href="#sikdatnes">Sīkdatņu politika</a>
+            <a href="zinot_kludu.php?page=privatums.php">🐛 Ziņot par kļūdu</a>
         </nav>
     </div>
 </header>
@@ -122,6 +123,16 @@ footer a { color:#ffc19c; }
         aizsardzības tokens. Pieteikumu dati ir redzami tikai autorizētam
         administratoram un netiek publicēti apmeklētājiem.</p>
 
+        <p>Vietnē pieejama kļūdu ziņošanas forma. Tajā saglabā kļūdas
+        kategoriju, aprakstu, neobligātos atkārtošanas soļus, lapas
+        nosaukumu un neobligātu saziņas e-pastu. Sistēma glabā arī
+        iesniegšanas laiku, statusu un administratora piezīmes. Nolūks ir
+        saņemt, izskatīt un novērst vietnes kļūdas. Ziņojumu datus
+        nedrīkst izmantot citam mērķim bez atbilstoša pamata.
+        Iesniegtās ziņas ir redzamas tikai autorizētam administratoram.
+        Lūdzam ziņojumos neiekļaut paroles, veselības datus vai citus
+        sensitīvus personas datus.</p>
+
         <h3>3. Tiesiskie pamati, glabāšana un saņēmēji</h3>
         <p>Autentifikācijas, pieteikumu un drošības datu apstrādes
         tiesiskais pamats saskaņā ar Vispārīgās datu aizsardzības
@@ -161,7 +172,8 @@ footer a { color:#ffc19c; }
                 <h3>PHP sesijas sīkdatne (parasti PHPSESSID)</h3>
                 <p><strong>Veids:</strong> tehniski nepieciešama.</p>
                 <p><strong>Nolūks:</strong> saglabāt administrācijas autentifikācijas
-                sesiju un aizsargāt publiskās pieteikuma formas pieprasījumus.</p>
+                sesiju un aizsargāt publisko pieteikumu un kļūdu ziņošanas
+                formu pieprasījumus pret CSRF un biežu atkārtotu iesniegšanu.</p>
                 <p><strong>Saņēmējs:</strong> vietnes serveris (pirmās puses sīkdatne).</p>
                 <p><strong>Ilgums:</strong> atkarīgs no PHP sesijas un
                 hostinga konfigurācijas; precīzs nosaukums un ilgums jāpārbauda serverī.</p>
@@ -181,7 +193,7 @@ footer a { color:#ffc19c; }
     </section>
 </main>
 <footer>
-    <div class="wrap"><a href="index.php">← Atpakaļ uz sākumlapu</a></div>
+    <div class="wrap"><a href="index.php">← Atpakaļ uz sākumlapu</a> · <a href="zinot_kludu.php?page=privatums.php">Ziņot par kļūdu</a></div>
 </footer>
 </body>
 </html>
