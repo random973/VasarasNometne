@@ -514,6 +514,12 @@ details p {
 
 .footer small { color:#c4c4cc; }
 .footer a { color:#ffd0b6; text-decoration:underline; }
+.footer .report-bug-link {
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 12px;border:1px solid #ffc19c;border-radius:9px;
+    color:#fff;background:#553329;text-decoration:none;font-weight:700;
+}
+.footer .report-bug-link:hover { background:#744331; }
 .footer a:focus-visible,
 .cookie-notice a:focus-visible,
 .cookie-notice button:focus-visible {
@@ -910,6 +916,7 @@ details p {
             ·
             <a href="privatums.php#sikdatnes">Sīkdatņu politika</a>
         </small>
+        <a class="report-bug-link" href="zinot_kludu.php?page=index.php">🐛 Ziņot par kļūdu</a>
 
     </div>
 </footer>
