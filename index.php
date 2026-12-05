@@ -933,10 +933,26 @@ details p {
 (() => {
     const notice = document.getElementById('cookie-notice');
     const dismiss = document.getElementById('cookie-dismiss');
+    // Šis ir tikai informatīvs paziņojums, nevis izsekošanas piekrišana.
+    // Neuzmācieties atkārtoti 180 dienas pēc nospiešanas “Sapratu”.
+    const key = 'mm_cookie_notice_dismissed_until_v1';
+    const durationMs = 180 * 24 * 60 * 60 * 1000;
+    let dismissed = false;
+    try {
+        const until = Number(localStorage.getItem(key));
+        dismissed = Number.isFinite(until) && until > Date.now();
+    } catch (error) {
+        // Ja pārlūks bloķē lokālo krātuvi, paziņojums joprojām darbojas.
+    }
+    notice.hidden = dismissed;
     dismiss.addEventListener('click', () => {
         notice.hidden = true;
+        try {
+            localStorage.setItem(key, String(Date.now() + durationMs));
+        } catch (error) {
+            // Atspējošana strādā šajā lapā arī bez localStorage.
+        }
     });
-    notice.hidden = false;
 })();
 
 // Nometņu detaļas atveras šajā pašā lapā. Native <dialog> nodrošina Esc, fokusa atgriešanu.
