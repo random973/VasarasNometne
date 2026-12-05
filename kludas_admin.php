@@ -28,7 +28,8 @@ $categories = [
     'funkcionalitate'=>'Funkcionalitāte','izskats'=>'Dizains',
     'pieejamiba'=>'Pieejamība','cits'=>'Cits'
 ];
-$filter = is_string($_GET['status'] ?? null) && (($_GET['status'] === 'visi') || isset($statuses[$_GET['status']]))
+$filter = is_string($_GET['status'] ?? null) &&
+    (in_array($_GET['status'], ['visi','neatrisinati'], true) || isset($statuses[$_GET['status']]))
     ? $_GET['status'] : 'visi';
 if (empty($_SESSION['mm_bug_admin_csrf'])) {
     $_SESSION['mm_bug_admin_csrf'] = bin2hex(random_bytes(32));
@@ -86,7 +87,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['mm_bug_admin_flash']='Ziņojums #'.$id.' saglabāts.';
             }
             $returnFilter = is_string($_POST['return_status'] ?? null) &&
-                ($_POST['return_status'] === 'visi' || isset($statuses[$_POST['return_status']]))
+                (in_array($_POST['return_status'], ['visi','neatrisinati'], true) ||
+                 isset($statuses[$_POST['return_status']]))
                 ? $_POST['return_status'] : 'visi';
             header('Location: kludas_admin.php?status='.rawurlencode($returnFilter),true,303);
             exit;
@@ -109,10 +111,11 @@ try {
     $stmt=mysqli_prepare($conn,
         "SELECT id,category,page_path,description,steps_to_reproduce,
                 contact_email,status,admin_note,created_at,updated_at,resolved_at
-         FROM mm_bug_reports WHERE (?='visi' OR status=?)
+         FROM mm_bug_reports
+         WHERE (?='visi' OR (?='neatrisinati' AND status<>'atrisinats') OR status=?)
          ORDER BY FIELD(status,'jauns','izskatisana','atrisinats'),created_at DESC,id DESC
          LIMIT 200");
-    mysqli_stmt_bind_param($stmt,'ss',$filter,$filter);
+    mysqli_stmt_bind_param($stmt,'sss',$filter,$filter,$filter);
     mysqli_stmt_execute($stmt);
     $result=mysqli_stmt_get_result($stmt);
     while ($row=mysqli_fetch_assoc($result)) $reports[]=$row;
@@ -178,6 +181,7 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible
             <form class="filters" method="get">
                 <div><label for="status">Statuss</label><select name="status" id="status">
                     <option value="visi" <?= $filter==='visi'?'selected':'' ?>>Visi</option>
+                    <option value="neatrisinati" <?= $filter==='neatrisinati'?'selected':'' ?>>Neatrisināti</option>
                     <?php foreach ($statuses as $key=>$label): ?>
                         <option value="<?= h($key) ?>" <?= $filter===$key?'selected':'' ?>><?= h($label) ?></option>
                     <?php endforeach; ?>
