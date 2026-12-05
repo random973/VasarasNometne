@@ -32,3 +32,17 @@
 | Pārbaudīt 360 px un ar ekrāna lasītāju | Nav horizontālas ritināšanas, attēliem ir saturīgs alternatīvais teksts |
 
 Neizpildītos testus nedrīkst uzskatīt par veiksmīgiem. Rezultātus un atrastās kļūdas dokumentēt pēc faktiskās testēšanas.
+
+## Publiskās galerijas foto lente (2026-12)
+
+- `index.php` galerijā **0 attēli**: redzams tukšās galerijas paziņojums.
+- **1–3 publicēti attēli**: nekustīga, centrēta galerija bez dublikātiem. Pārbaudi 1, 2 un 3 attēlu variantu.
+- **4 vai vairāk publicēti attēli**: vienas rindas foto lente automātiski lēni slīd **pa labi**, nepārtraukti atkārtojoties. Ilgums ir `7 s × publicēto attēlu skaits`, tāpēc kustības ātrums pie 4 un ~20 attēliem ir līdzīgs.
+- Attēlu secība joprojām nāk no esošā `mm_gallery_images` vaicājuma: tikai publicētie attēli no publicētām nometnēm (vai bez saistītas nometnes). Pievienotā otrā grupa ir vizuāls dublikāts (`aria-hidden`, tukšs `alt`); ekrāna lasītājs lasa tikai pirmās grupas jēgpilnos alt tekstus.
+- Pārvietojot peli virs lentes vai fokusējot to ar tastatūru, kustībai jāapstājas; atgriežoties ārpus — jāturpinās. Poga **Pauzēt/Turpināt** ļauj apturēt arī skārienekrānā.
+- Ieslēdzot OS opciju **Reduce Motion / Samazināt kustību**, automātiskai kustībai jāizslēdzas. Galerija paliek manuāli ritināma horizontāli.
+- Ar izslēgtu JavaScript galerija joprojām jāspēj ritināt manuāli un attēlu dublikāti nedrīkst parādīties.
+- Pārbaudi 360 px platumā: nevajag visas lapas horizontālu ritināšanu; ritināma ir tikai galerijas lente.
+- Pārbaudi cikla nepārtrauktību tieši brīdī, kad pēdējais attēls nomainās pret pirmo; nedrīkst redzēt tukšu laukumu, pēkšņu lēcienu vai attēlu mirgošanu.
+
+**Testu rezultāti nav apstiprināti, kamēr tie nav izpildīti uz skolas servera.** SQL migrācija nav vajadzīga: mainīts tikai `index.php` attēlojums.
