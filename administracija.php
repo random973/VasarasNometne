@@ -421,6 +421,27 @@ $publishedCount = count(array_filter(
     fn($camp) => (int)$camp['is_published'] === 1
 ));
 
+// Vadības paneļa nelasītie darbi; katra funkcija var būt vēl neuzstādīta.
+// Tāpēc vienas tabulas trūkums nedrīkst sabojāt visu administrācijas paneli.
+$newApplicationsCount = null;
+$unresolvedReportsCount = null;
+try {
+    $countResult = mysqli_query($conn,
+        "SELECT COUNT(*) AS n FROM mm_applications WHERE status = 'jauns'");
+    $newApplicationsCount = (int)mysqli_fetch_assoc($countResult)['n'];
+    mysqli_free_result($countResult);
+} catch (mysqli_sql_exception $e) {
+    error_log('Jauno pieteikumu statistika nav pieejama.');
+}
+try {
+    $countResult = mysqli_query($conn,
+        "SELECT COUNT(*) AS n FROM mm_bug_reports WHERE status <> 'atrisinats'");
+    $unresolvedReportsCount = (int)mysqli_fetch_assoc($countResult)['n'];
+    mysqli_free_result($countResult);
+} catch (mysqli_sql_exception $e) {
+    error_log('Kļūdu ziņojumu statistika nav pieejama.');
+}
+
 // Nosaka, vai rediģējam kādu nometni
 $editCamp = null;
 
@@ -589,6 +610,38 @@ h2 { font-size:1.35rem; margin-bottom:5px; }
     margin-top:8px;
 }
 .stat span { font-size:.84rem; color:var(--muted); }
+
+.attention-title { margin:0 0 12px; font-size:1.13rem; }
+.attention-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:15px;
+    margin-bottom:28px;
+}
+.attention-card {
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    min-width:0;
+    padding:20px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:14px;
+    color:var(--ink);
+    text-decoration:none;
+    transition:border-color .15s,transform .15s,box-shadow .15s;
+}
+.attention-card:hover {
+    border-color:#eaa78d;
+    transform:translateY(-2px);
+    box-shadow:0 10px 24px rgba(40,25,20,.08);
+}
+.attention-card:focus-visible { outline:3px solid var(--orange); outline-offset:3px; }
+.attention-card strong { display:block; font-size:2rem; line-height:1.1; }
+.attention-card .attention-label { font-weight:750; }
+.attention-card .attention-link { color:var(--red); font-size:.88rem; font-weight:750; }
+.attention-card .attention-info { font-size:.81rem; color:var(--muted); }
+.attention-card.has-work { border-left:4px solid var(--orange); }
 
 .panel {
     background:#fff;
@@ -773,7 +826,7 @@ input:focus,textarea:focus {
 }
 
 @media(max-width:650px) {
-    .stats,.fields-2,.fields-3 { grid-template-columns:1fr; }
+    .stats,.attention-grid,.fields-2,.fields-3 { grid-template-columns:1fr; }
     .panel { padding:18px; }
     .camp-row { grid-template-columns:1fr; }
     .camp-controls { justify-content:flex-start; }
@@ -847,6 +900,32 @@ input:focus,textarea:focus {
             <strong><?= count($camps)-$publishedCount ?></strong>
         </div>
     </div>
+
+    <section aria-labelledby="attention-heading">
+        <h2 class="attention-title" id="attention-heading">Nepieciešama uzmanība</h2>
+        <div class="attention-grid">
+            <a class="attention-card <?= $newApplicationsCount !== null && $newApplicationsCount > 0 ? 'has-work' : '' ?>"
+               href="pieteikumi_admin.php?status=jauns"
+               aria-label="Jaunie pieteikumi — <?= $newApplicationsCount === null ? 'skaits nav pieejams' : (int)$newApplicationsCount ?>. Atvērt pieteikumus.">
+                <span class="attention-label">Jauni pieteikumi</span>
+                <strong><?= $newApplicationsCount === null ? '—' : (int)$newApplicationsCount ?></strong>
+                <span class="attention-link">Apskatīt pieteikumus →</span>
+                <?php if ($newApplicationsCount === null): ?>
+                    <span class="attention-info">Statistika nav pieejama. Pārbaudi pieteikumu tabulu.</span>
+                <?php endif; ?>
+            </a>
+            <a class="attention-card <?= $unresolvedReportsCount !== null && $unresolvedReportsCount > 0 ? 'has-work' : '' ?>"
+               href="kludas_admin.php?status=neatrisinati"
+               aria-label="Neatrisināti kļūdu ziņojumi — <?= $unresolvedReportsCount === null ? 'skaits nav pieejams' : (int)$unresolvedReportsCount ?>. Atvērt kļūdu ziņojumus.">
+                <span class="attention-label">Neatrisinātas kļūdas</span>
+                <strong><?= $unresolvedReportsCount === null ? '—' : (int)$unresolvedReportsCount ?></strong>
+                <span class="attention-link">Apskatīt ziņojumus →</span>
+                <?php if ($unresolvedReportsCount === null): ?>
+                    <span class="attention-info">Statistika nav pieejama. Pārbaudi kļūdu ziņojumu tabulu.</span>
+                <?php endif; ?>
+            </a>
+        </div>
+    </section>
 
     <!-- MĀJASLAPAS SATURS -->
     <section class="panel" id="saturs">
