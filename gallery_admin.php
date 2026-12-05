@@ -163,7 +163,8 @@ input[type=file]{max-width:100%}.field{margin-bottom:14px}.check{display:flex;al
 button{border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:750;background:linear-gradient(120deg,#b91c1c,#f97316);color:#fff}
 .secondary{background:#f3eee9;color:#50342b}.danger{background:#fff0ee;color:#ad2c21}.delete{margin-top:12px}
 /* Saglabāšana: pelēks, ja nekas nav mainīts; oranžs, ja drīkst saglabāt. */
-.gallery-save{background:#f3eee9;color:#50342b;transition:background .15s,box-shadow .15s}
+.gallery-save{background:linear-gradient(120deg,#b91c1c,#f97316);color:#fff;transition:background .15s,box-shadow .15s}
+/* Bez JS saglabāšana paliek pieejama, bet serveris tik un tā validē ievadi. */
 .gallery-save:disabled{background:#f3eee9;color:#756d68;cursor:not-allowed}
 .gallery-save.is-ready{background:linear-gradient(120deg,#b91c1c,#f97316);color:#fff;box-shadow:0 5px 16px rgba(217,83,36,.19)}
 .gallery-save.is-ready:hover{filter:brightness(1.07)}
@@ -243,7 +244,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
                 <label class="check"><input type="checkbox" name="is_published" value="1" <?= (int)$image['is_published'] ? 'checked' : '' ?>> Publicēt attēlu</label>
                 <label class="check"><input type="checkbox" name="rights_confirmed" value="1"> Apstiprinu, ka ir tiesisks pamats attēla publicēšanai un nepieciešamās atļaujas.</label>
                 <button class="gallery-save" type="submit">Saglabāt izmaiņas</button>
-                <small class="gallery-save-status" role="status" aria-live="polite"></small>
+                <small class="gallery-save-status" role="status" aria-live="polite">Maini attēla informāciju, lai saglabātu izmaiņas.</small>
+                <noscript><small class="muted">JavaScript nav ieslēgts. Pogas stāvoklis netiks atjaunots automātiski, bet serveris pārbaudīs iesniegtos datus.</small></noscript>
             </form>
             <form class="delete" method="post" onsubmit="return confirm('Vai tiešām dzēst šo attēlu?');">
                 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
@@ -293,20 +295,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
             status.classList.toggle('is-ready', ready);
 
             if (!changed) {
-                status.textContent = 'Nav nesaglabātu izmaiņu.';
+                save.textContent = 'Nav izmaiņu';
+                status.textContent = 'Izmaini alternatīvo tekstu, saistīto nometni vai publicēšanas statusu.';
             } else if (!altValid) {
+                save.textContent = 'Pārbaudi ievadi';
                 status.textContent = 'Ievadi derīgu alternatīvo tekstu (1–250 rakstzīmes).';
             } else if (!rightsValid) {
-                status.textContent = 'Lai saglabātu publicētu attēlu, apstiprini publicēšanas tiesības.';
+                save.textContent = 'Jāapstiprina tiesības';
+                status.textContent = 'Pirms publicēta attēla saglabāšanas apstiprini publicēšanas tiesības.';
             } else if (!form.checkValidity()) {
+                save.textContent = 'Pārbaudi ievadi';
                 status.textContent = 'Pārbaudi obligātos laukus.';
             } else {
+                save.textContent = 'Saglabāt izmaiņas';
                 status.textContent = 'Izmaiņas ir gatavas saglabāšanai.';
             }
         }
 
         form.addEventListener('input', updateSaveState);
         form.addEventListener('change', updateSaveState);
+        window.addEventListener('pageshow', updateSaveState);
         updateSaveState();
     });
 })();
