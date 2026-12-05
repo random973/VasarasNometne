@@ -44,6 +44,13 @@ Kļūdas: jebkuras publiskās lapas saite → `zinot_kludu.php` → `mm_bug_repo
 Pieslēgšanās lieto `mm_users` un `mm_login_attempts`; sākumlapas saturs un nometnes: `mm_site_content`, `mm_camps`; galerija: `mm_gallery_images`; pieteikumi: `mm_applications`; kļūdu ziņojumi: `mm_bug_reports`.
 Jauns un apstiprināts pieteikums rezervē vietu; noraidīts pieteikums vietu atbrīvo. E-pasts, maksājumi un rēķini vēl nav ieviesti.
 
+### Administrācijas pārskats un mazie UX uzlabojumi
+
+- `administracija.php` sadaļā **Nepieciešama uzmanība** rāda jauno pieteikumu skaitu (`status=jauns`) un neatrisināto kļūdu skaitu (`status=jauns` vai `izskatisana`). Noklikšķinot atver atbilstošu filtrēto sarakstu.
+- Ja `mm_applications` vai `mm_bug_reports` tabula vēl nav izveidota, paneļa skaitītājs rāda **—**, nevis maldinošu nulli; pārējais panelis joprojām darbojas.
+- Sākumlapas informatīvā sīkdatņu paziņojuma aizvēršana ar “Sapratu” tiek atcerēta līdz **180 dienām** pārlūka `localStorage`. Tā nav reklāmas vai analītikas piekrišana; uzvedība aprakstīta `privatums.php`.
+- Kļūdu ziņošanas lapas “Atcelt” un atgriešanās saites ved atpakaļ uz sākotnējo atļauto lapu, tostarp nometnes pieteikuma formu ar tās `camp` parametru. Nav atļautas ārējās novirzīšanas adreses.
+
 ## Drošības un testu piezīmes
 
 - Repozitorijā nav īstu paroļu vai reālu bērnu datu. Pārbaudes kontus un datus veido atsevišķi serverī.
