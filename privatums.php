@@ -178,14 +178,29 @@ footer a { color:#ffc19c; }
                 <p><strong>Ilgums:</strong> atkarīgs no PHP sesijas un
                 hostinga konfigurācijas; precīzs nosaukums un ilgums jāpārbauda serverī.</p>
             </article>
+            <article class="cookie-item">
+                <h3>Informatīvā paziņojuma izvēle (localStorage)</h3>
+                <p><strong>Veids:</strong> pārlūka lokālās krātuves ieraksts, nevis sīkdatne.</p>
+                <p><strong>Atslēga:</strong> <code>mm_cookie_notice_dismissed_until_v1</code>.</p>
+                <p><strong>Nolūks:</strong> atcerēties, ka apmeklētājs aizvēra
+                informatīvo sīkdatņu paziņojumu, lai to atkārtoti nerādītu.</p>
+                <p><strong>Saturs:</strong> tikai paziņojuma aizvēršanas termiņš.
+                Netiek saglabāts lietotāja vārds vai unikāls izsekošanas identifikators.</p>
+                <p><strong>Glabāšana:</strong> līdz 180 dienām pēc “Sapratu” nospiešanas;
+                ieraksts paliek pārlūkā, līdz lietotājs iztīra vietnes datus.
+                Pēc termiņa beigām paziņojums tiek parādīts no jauna.</p>
+            </article>
         </div>
         <h3>Piekrišana un sīkdatņu pārvaldība</h3>
         <p>Tehniski nepieciešamajām sīkdatnēm, kas nodrošina pieprasīto
         pakalpojumu, piekrišana nav jāprasa. Informatīvā paziņojuma
-        aizvēršana nav piekrišana izsekošanai, un tā netiek saglabāta
-        pārlūka krātuvē.</p>
-        <p>Sīkdatnes var dzēst pārlūka iestatījumos; tas var pārtraukt
-        administrācijas sesiju. Ja nākotnē ieviesīs neobligātas sīkdatnes,
+        aizvēršana nav piekrišana izsekošanai. Tā tiek atcerēta
+        tikai pārlūka lokālajā krātuvē, lai paziņojums netiktu rādīts
+        atkārtoti 180 dienu laikā.</p>
+        <p>Sīkdatnes un lokālās krātuves ierakstus var dzēst pārlūka
+        vietnes datu iestatījumos; tas var pārtraukt administrācijas sesiju
+        un no jauna parādīt informatīvo paziņojumu.
+        Ja nākotnē ieviesīs neobligātas sīkdatnes,
         pirms to izmantošanas tiks ieviesta piekrišanas izvēle un atsaukšana.</p>
         <p>Vietnes faktiskā sīkdatņu izmantošana jāpārbauda arī hostinga vidē.</p>
         <p>Papildu informācija:
