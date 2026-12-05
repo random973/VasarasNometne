@@ -180,7 +180,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="index.php"><span>☀</span> Vasaras nometnes</a><a href="index.php">← Atpakaļ uz sākumlapu</a></div></header>
+<header><div class="wrap"><a class="brand" href="index.php"><span>☀</span> Vasaras nometnes</a><a href="<?= h($page) ?>">← Atpakaļ uz iepriekšējo lapu</a></div></header>
 <main class="wrap">
     <p class="muted">Palīdzi uzlabot mūsu vietni</p>
     <h1>Ziņot par kļūdu 🐛</h1>
@@ -190,7 +190,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
             <h2>Paldies par ziņojumu!</h2>
             <p>Ziņojums <strong>#<?= (int)$success['number'] ?></strong> ir saņemts. Tas gaida administratora izskatīšanu.</p>
             <p>Šobrīd automātisks e-pasts netiek sūtīts.</p>
-            <a href="index.php">Atgriezties uz sākumlapu</a>
+            <a href="<?= h($page) ?>">Atgriezties uz iepriekšējo lapu</a>
         </div>
     <?php else: ?>
         <?php if (!$dbReady): ?><div class="notice error" role="alert">Kļūdu ziņošanas sistēma vēl nav uzstādīta. Administratoram jāizpilda <code>database/003_bug_reports.sql</code>.</div><?php endif; ?>
@@ -243,7 +243,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,te
                 <p class="muted">Ziņojums tiek glabāts datubāzē un ir redzams administratoram. E-pasts ir neobligāts. Papildu informācija <a href="privatums.php#privatuma-politika" target="_blank" rel="noopener">privātuma politikā</a>.</p>
                 <div class="actions">
                     <button id="bug-submit" type="submit">Nosūtīt ziņojumu</button>
-                    <a href="index.php">Atcelt</a>
+                    <a href="<?= h($page) ?>">Atcelt</a>
                 </div>
                 <small class="status" id="bug-submit-status" role="status" aria-live="polite"></small>
             </div>
