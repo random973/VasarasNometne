@@ -39,6 +39,7 @@ Repozitorijā papildus ir `secrets.example.php`, `database/001_gallery.sql`, `da
 `index.php` → nometnes uznirstošais logs → `pieteikties.php?camp=ID` → `mm_applications` → `pieteikumi_admin.php` (statuss).
 Administrācija: `login.php` → `administracija.php` → `pieteikumi_admin.php` vai `gallery_admin.php`.
 Publiskie attēli: `index.php` → `attels.php?id=...`. Privātuma politika: `privatums.php`.
+Galerijas skats: ar 1–3 attēliem nekustīgs, ar 4+ attēliem lēna bezgalīga foto lente pa labi (Pauzēt/Turpināt, samazinātas kustības atbalsts); galerijas testu scenāriji: `docs/gallery-testing.md`.
 Kļūdas: jebkuras publiskās lapas saite → `zinot_kludu.php` → `mm_bug_reports` → `kludas_admin.php` (statuss, piezīmes, dzēšana).
 
 Pieslēgšanās lieto `mm_users` un `mm_login_attempts`; sākumlapas saturs un nometnes: `mm_site_content`, `mm_camps`; galerija: `mm_gallery_images`; pieteikumi: `mm_applications`; kļūdu ziņojumi: `mm_bug_reports`.
