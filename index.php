@@ -341,6 +341,105 @@ h1 {
     background:#fff;
 }
 
+/* Neliela galerija: 1–3 fotogrāfijas mierīgi stāv blakus. */
+.gallery-still {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    gap:20px;
+}
+.gallery-still .gallery-photo {
+    flex:none;
+    width:min(340px,100%);
+    height:auto;
+    aspect-ratio:1;
+    object-fit:cover;
+}
+
+/* 4+ publicēti attēli: lēna bezgalīga foto lente.
+   Atkārtotā grupa ir identiska pirmajai un paslēpta ekrāna lasītājiem.
+   Katrai grupai ir vienāds platums, ieskaitot pēdējo atstarpi:
+   nobīde par -50% tādēļ neveido redzamu pārtraukumu. */
+.gallery-belt-controls {
+    display:flex;
+    justify-content:flex-end;
+    margin-bottom:12px;
+}
+.gallery-motion-toggle {
+    border:1px solid #e6c6b5;
+    border-radius:100px;
+    background:#fff;
+    color:#8d3c25;
+    padding:8px 15px;
+    font:inherit;
+    font-size:.87rem;
+    font-weight:750;
+    cursor:pointer;
+}
+.gallery-motion-toggle:hover { background:#fff1e8; }
+.gallery-motion-toggle:focus-visible,
+.gallery-belt-window:focus-visible {
+    outline:3px solid var(--accent);
+    outline-offset:3px;
+}
+.gallery-motion-toggle[hidden] { display:none; }
+.gallery-belt-window {
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:thin;
+    border-radius:var(--radius);
+}
+.gallery-belt-track {
+    display:flex;
+    width:max-content;
+}
+.gallery-belt-group {
+    display:flex;
+    flex:none;
+    gap:18px;
+    padding-right:18px;
+}
+.gallery-belt-photo {
+    display:block;
+    flex:none;
+    width:285px;
+    height:285px;
+    object-fit:cover;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    background:#fff;
+}
+.gallery-belt:not(.is-moving) .gallery-belt-group[aria-hidden="true"] {
+    display:none;
+}
+.gallery-belt.is-moving .gallery-belt-window { overflow:hidden; }
+.gallery-belt.is-moving .gallery-belt-track {
+    animation:gallery-drift-right var(--gallery-duration, 42s) linear infinite;
+    will-change:transform;
+}
+/* Pozitīva X kustība: lente slīd no kreisās uz labo pusi. */
+@keyframes gallery-drift-right {
+    from { transform:translateX(-50%); }
+    to { transform:translateX(0); }
+}
+.gallery-belt.is-paused .gallery-belt-track,
+.gallery-belt-window:hover .gallery-belt-track,
+.gallery-belt-window:focus-within .gallery-belt-track {
+    animation-play-state:paused;
+}
+@media (max-width:600px) {
+    .gallery-belt-group { gap:14px; padding-right:14px; }
+    .gallery-belt-photo { width:230px; height:230px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .gallery-belt.is-moving .gallery-belt-track {
+        animation:none;
+        will-change:auto;
+    }
+    .gallery-belt.is-moving .gallery-belt-window { overflow-x:auto; }
+}
+
 .camp-card {
     position:relative;
     cursor:pointer;
@@ -832,13 +931,42 @@ details p {
 
             <?php if (!$gallery): ?>
                 <div class="plain-box">Galerijā vēl nav publicētu attēlu.</div>
-            <?php else: ?>
-                <div class="grid-3">
+            <?php elseif (count($gallery) < 4): ?>
+                <div class="gallery-still" aria-label="Nometņu fotoattēli">
                     <?php foreach ($gallery as $image): ?>
                         <img class="gallery-photo" src="attels.php?id=<?= (int)$image['id'] ?>"
                              alt="<?= h($image['alt_text']) ?>" width="<?= (int)$image['width'] ?>"
                              height="<?= (int)$image['height'] ?>" loading="lazy">
                     <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="gallery-belt" data-gallery-belt
+                     style="--gallery-duration:<?= count($gallery) * 7 ?>s">
+                    <div class="gallery-belt-controls">
+                        <button class="gallery-motion-toggle" type="button"
+                                aria-controls="gallery-belt-window" hidden>⏸ Pauzēt</button>
+                    </div>
+                    <div class="gallery-belt-window" id="gallery-belt-window"
+                         tabindex="0" role="region"
+                         aria-label="Nometņu fotoattēlu lente. Lai apturētu kustību, fokusē šo laukumu vai izmanto pogu Pauzēt.">
+                        <div class="gallery-belt-track">
+                            <div class="gallery-belt-group">
+                                <?php foreach ($gallery as $image): ?>
+                                    <img class="gallery-belt-photo" src="attels.php?id=<?= (int)$image['id'] ?>"
+                                         alt="<?= h($image['alt_text']) ?>"
+                                         width="<?= (int)$image['width'] ?>"
+                                         height="<?= (int)$image['height'] ?>" loading="lazy">
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="gallery-belt-group" aria-hidden="true">
+                                <?php foreach ($gallery as $image): ?>
+                                    <img class="gallery-belt-photo" src="attels.php?id=<?= (int)$image['id'] ?>"
+                                         alt="" width="<?= (int)$image['width'] ?>"
+                                         height="<?= (int)$image['height'] ?>" loading="lazy">
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             <?php endif; ?>
 
@@ -971,6 +1099,40 @@ document.querySelectorAll('.camp-dialog').forEach(dialog => {
             event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
     });
 });
+
+// Foto lente: kustība tikai pie 4+ attēliem un ja lietotājs nav
+// izvēlējies samazinātu kustību. Bez JavaScript galerija ir ritināma.
+(() => {
+    const belt = document.querySelector('[data-gallery-belt]');
+    if (!belt) return;
+    const button = belt.querySelector('.gallery-motion-toggle');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function refresh() {
+        if (reducedMotion.matches) {
+            belt.classList.remove('is-moving', 'is-paused');
+            button.hidden = true;
+            return;
+        }
+        belt.classList.add('is-moving');
+        button.hidden = false;
+        const paused = belt.classList.contains('is-paused');
+        button.textContent = paused ? '▶ Turpināt' : '⏸ Pauzēt';
+        button.setAttribute('aria-label', paused
+            ? 'Atsākt galerijas kustību' : 'Apturēt galerijas kustību');
+    }
+
+    button.addEventListener('click', () => {
+        belt.classList.toggle('is-paused');
+        refresh();
+    });
+    if (typeof reducedMotion.addEventListener === 'function') {
+        reducedMotion.addEventListener('change', refresh);
+    } else if (typeof reducedMotion.addListener === 'function') {
+        reducedMotion.addListener(refresh);
+    }
+    refresh();
+})();
 </script>
 </body>
 </html>
